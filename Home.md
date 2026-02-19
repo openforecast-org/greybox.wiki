@@ -82,7 +82,7 @@ result = accuracy(actual, forecast)
 |------|-------------|
 | [ALM](ALM) | Augmented Linear Model — core estimator, 26 distributions, 7 loss functions |
 | [stepwise](stepwise) | Forward stepwise variable selection |
-| [LM_Combine](LM_Combine) | Linear model combination (model averaging) |
+| [CALM](CALM) | Combination of ALM (model averaging) |
 | [distributions](distributions) | Distribution families: d/p/q/r functions |
 | [measures](measures) | Forecast accuracy metrics (point, interval, quantile, half-moment) |
 | [manipulations](manipulations) | Variable transformations: xreg functions |
@@ -105,7 +105,7 @@ result = accuracy(actual, forecast)
 | Feature | R Function | Python Function | Status |
 |---------|-----------|-----------------|--------|
 | Stepwise selection | `stepwise()` | `stepwise()` | Implemented |
-| Model combination | `lmCombine()` | `lm_combine()` | Implemented |
+| Model combination | `calm()` | `CALM()` | Implemented |
 | Dynamic combination | `lmDynamic()` | — | R only |
 
 ### Prediction
@@ -191,7 +191,7 @@ R uses `camelCase`, Python uses `snake_case`:
 | R | Python |
 |---|--------|
 | `alm()` | `ALM().fit()` |
-| `lmCombine()` | `lm_combine()` |
+| `calm()` | `CALM()` |
 | `lmDynamic()` | — |
 | `xregExpander()` | `xreg_expander()` |
 | `xregTransformer()` | `xreg_transformer()` |

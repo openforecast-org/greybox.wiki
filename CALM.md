@@ -1,8 +1,8 @@
-# lm_combine — Linear Model Combination
+# CALM — Combine ALM Models
 
 ## Overview
 
-`lm_combine()` (R: `lmCombine()`) combines parameters of all possible linear regressions of the response variable on subsets of predictor variables. Models are weighted by an information criterion (IC), producing averaged coefficients with a natural shrinkage effect — variables absent from a given model receive a coefficient of zero in that model, pulling the combined estimate toward zero.
+`CALM()` (R: `calm()`) combines parameters of all possible linear regressions of the response variable on subsets of predictor variables. Models are weighted by an information criterion (IC), producing averaged coefficients with a natural shrinkage effect — variables absent from a given model receive a coefficient of zero in that model, pulling the combined estimate toward zero.
 
 ## How It Works
 
@@ -82,7 +82,7 @@ x3 <- rnorm(100)
 y <- 1 + 2*x1 + 0.5*x2 + rnorm(100)
 data <- data.frame(y=y, x1=x1, x2=x2, x3=x3)
 
-result <- lmCombine(data, ic="AICc", bruteforce=TRUE)
+result <- calm(data, ic="AICc", bruteforce=TRUE)
 print(result)
 summary(result)
 ```
@@ -90,7 +90,7 @@ summary(result)
 ```python
 # Python
 import numpy as np
-from greybox import lm_combine
+from greybox import CALM
 
 np.random.seed(42)
 x1 = np.random.normal(0, 1, 100)
@@ -99,7 +99,7 @@ x3 = np.random.normal(0, 1, 100)
 y = 1 + 2*x1 + 0.5*x2 + np.random.normal(0, 1, 100)
 
 data = {"y": y, "x1": x1, "x2": x2, "x3": x3}
-result = lm_combine(data, ic="AICc", bruteforce=True)
+result = CALM(data, ic="AICc", bruteforce=True)
 print(result)
 ```
 

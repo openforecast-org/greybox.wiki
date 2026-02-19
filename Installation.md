@@ -139,7 +139,7 @@ import greybox
 print(greybox.__version__)
 
 # Import main functions
-from greybox import ALM, stepwise, lm_combine
+from greybox import ALM, stepwise, CALM
 from greybox.formula import formula
 
 # Check help
