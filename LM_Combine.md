@@ -15,84 +15,49 @@
 
 ## Parameters
 
-### R: `lmCombine(data, ...)`
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `data` | data.frame | — | Response in first column, predictors in the rest |
-| `ic` | character | `"AICc"` | IC to use: `"AIC"`, `"AICc"`, `"BIC"`, `"BICc"` |
-| `bruteforce` | logical | `FALSE` | If `TRUE`, fit all 2^k models. If `FALSE`, use stepwise + stress-test |
-| `silent` | logical | `TRUE` | If `FALSE`, print progress |
-| `formula` | formula | `NULL` | Restrict combination to variables in the formula |
-| `subset` | vector | `NULL` | Subset of observations to use |
-| `distribution` | character | `"dnorm"` | Distribution for ALM (see [ALM](ALM)) |
-| `parallel` | logical | `FALSE` | Use parallel computation |
-| `...` | | | Additional arguments passed to `alm()` |
-
-### Python: `lm_combine(data, ...)`
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `data` | dict or DataFrame | — | Response in first column/key, predictors in the rest |
-| `ic` | str | `"AICc"` | IC to use: `"AIC"`, `"AICc"`, `"BIC"`, `"BICc"` |
-| `bruteforce` | bool | `True` | If `True`, fit all 2^k models |
-| `silent` | bool | `True` | If `False`, print progress |
-| `distribution` | str | `"dnorm"` | Distribution for ALM |
-| `**kwargs` | | | Additional arguments passed to `ALM()` |
+| Parameter | R | Python | Type | Default | Description |
+|-----------|---|--------|------|---------|-------------|
+| data | `data` | `data` | `data.frame` / `dict` or `DataFrame` | — | Response in first column, predictors in the rest |
+| ic | `ic` | `ic` | `character` / `str` | `"AICc"` | IC to use: `"AIC"`, `"AICc"`, `"BIC"`, `"BICc"` |
+| bruteforce | `bruteforce` | `bruteforce` | `logical` / `bool` | `FALSE` / `True` | If `TRUE`/`True`, fit all 2^k models |
+| silent | `silent` | `silent` | `logical` / `bool` | `TRUE` | If `FALSE`/`False`, print progress |
+| formula | `formula` | — | `formula` / — | `NULL` | Restrict combination to variables in formula |
+| subset | `subset` | — | `vector` / — | `NULL` | Subset of observations to use |
+| distribution | `distribution` | `distribution` | `character` / `str` | `"dnorm"` | Distribution for ALM |
+| parallel | `parallel` | — | `logical` / — | `FALSE` | Use parallel computation |
+| ... | `...` | `**kwargs` | — | — | Additional arguments passed to `alm()` / `ALM()` |
 
 **Note:** R defaults `bruteforce=FALSE`, Python defaults `bruteforce=True`.
 
 ## Return Value
 
-### R (class `"greyboxC"`)
-
-| Attribute | Description |
-|-----------|-------------|
-| `coefficients` | Combined (weighted average) coefficients |
-| `vcov` | Combined variance-covariance matrix |
-| `fitted.values` / `fitted` | Fitted values on original scale |
-| `residuals` | Distribution-specific residuals |
-| `mu` | Location parameter values |
-| `scale` | Scale parameter |
-| `distribution` | Distribution used |
-| `logLik` | Combined (weighted) log-likelihood |
-| `IC` | Combined IC value |
-| `ICType` | Type of IC used |
-| `df.residual` | Residual degrees of freedom |
-| `df` | Model degrees of freedom |
-| `importance` | Importance of each parameter (sum of IC weights) |
-| `combination` | Matrix: rows = models, columns = variables + IC weights + IC values |
-| `timeElapsed` | Computation time (seconds) |
-
-### Python (`LmCombineResult`)
-
-`LmCombineResult` supports both property access and dict-like access (`result["coefficients"]`).
-
-| Property | Type | Description |
-|----------|------|-------------|
-| `coefficients` | ndarray | Combined coefficients (intercept + slopes) |
-| `coef` | ndarray | Slope coefficients only (excluding intercept) |
-| `intercept_` | float | Intercept value |
-| `fitted` | ndarray | Fitted values |
-| `residuals` | ndarray | Distribution-specific residuals |
-| `log_lik` / `loglik` | float | Combined log-likelihood |
-| `aic` / `aicc` / `bic` / `bicc` | float | Information criteria |
-| `sigma` | float | Residual standard error |
-| `scale` | float | Scale parameter |
-| `nobs` | int | Number of observations |
-| `nparam` | float | Effective number of parameters (sum of importances + 1) |
-| `importance` | ndarray | Importance of each parameter |
-| `combination` | ndarray | Model combination matrix |
-| `weights` | ndarray | IC weights for each model |
-| `IC_type` | str | Type of IC used |
-| `distribution` / `distribution_` | str | Distribution used |
-| `loss_` | str | Always `"likelihood"` |
-| `loss_value` | float | Negative log-likelihood |
-| `time_elapsed` | float | Computation time (seconds) |
-| `actuals` | ndarray | Original response values |
-| `formula` | str | Formula string |
-| `df_residual` / `df_residual_` | float | Residual degrees of freedom |
-| `n_param` | dict | `{"number": nparam, "df": df_residual}` |
+| Field | R | Python | Type | Description |
+|-------|---|--------|------|-------------|
+| coefficients | `$coefficients` | `.coefficients` | `numeric` / `ndarray` | Combined (weighted average) coefficients |
+| vcov | `$vcov` | `.vcov()` | `matrix` / `ndarray` | Combined variance-covariance matrix |
+| fitted.values/fitted | `$fitted.values` / `$fitted` | `.fitted` | `numeric` / `ndarray` | Fitted values on original scale |
+| residuals | `$residuals` | `.residuals` | `numeric` / `ndarray` | Distribution-specific residuals |
+| mu | `$mu` | — | `numeric` / — | Location parameter values |
+| scale | `$scale` | `.scale` | `numeric` / `float` | Scale parameter |
+| distribution | `$distribution` | `.distribution` / `.distribution_` | `character` / `str` | Distribution used |
+| logLik | `$logLik` | `.log_lik` / `.loglik` | `numeric` / `float` | Combined (weighted) log-likelihood |
+| IC | `$IC` | `.aic` / `.aicc` / `.bic` / `.bicc` | `numeric` / `float` | Information criteria |
+| ICType | `$ICType` | `.IC_type` | `character` / `str` | Type of IC used |
+| df.residual | `$df.residual` | `.df_residual` / `.df_residual_` | `numeric` / `float` | Residual degrees of freedom |
+| df | `$df` | `.nparam` | `numeric` / `float` | Model degrees of freedom |
+| importance | `$importance` | `.importance` | `numeric` / `ndarray` | Importance of each parameter (sum of IC weights) |
+| combination | `$combination` | `.combination` | `matrix` / `ndarray` | Matrix: rows = models, columns = variables + IC weights + IC values |
+| weights | — | `.weights` | — / `ndarray` | IC weights for each model |
+| timeElapsed | `$timeElapsed` | `.time_elapsed` | `numeric` / `float` | Computation time (seconds) |
+| intercept | — | `.intercept_` | — / `float` | Intercept value |
+| sigma | — | `.sigma` | — / `float` | Residual standard error |
+| nobs | — | `.nobs` | — / `int` | Number of observations |
+| nparam | — | `.nparam` | — / `float` | Effective number of parameters (sum of importances + 1) |
+| loss_ | — | `.loss_` | — / `str` | Always `"likelihood"` |
+| loss_value | — | `.loss_value` | — / `float` | Negative log-likelihood |
+| actuals | — | `.actuals` | — / `ndarray` | Original response values |
+| formula | — | `.formula` | — / `str` | Formula string |
+| n_param | — | `.n_param` | — / `dict` | `{"number": nparam, "df": df_residual}` |
 
 ## Methods
 

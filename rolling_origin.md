@@ -27,52 +27,29 @@ from greybox.rolling import rolling_origin, RollingOriginResult
 
 ## Parameters
 
-### R: `ro()`
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `data` | vector / ts | — | Time series data |
-| `h` | integer | `10` | Forecasting horizon |
-| `origins` | integer | `10` | Number of rolling origins |
-| `call` | character | — | String with the model call (e.g., `"alm(y~x, data=data)"`) |
-| `value` | character | `NULL` | Which value to extract from the model (e.g., `"forecast"`) |
-| `step` | integer | `1` | Step between origins |
-| `ci` | logical | `FALSE` | Constant in-sample (sliding window) |
-| `co` | logical | `TRUE` | Constant out-of-sample (holdout) window |
-
-### Python: `rolling_origin()`
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `data` | `np.ndarray` | — | Time series data |
-| `h` | `int` | `1` | Forecasting horizon |
-| `origins` | `int` | `5` | Number of rolling origins |
-| `step` | `int` | `1` | Step between origins |
-| `ci` | `bool` | `False` | Constant in-sample (sliding window). `False` = expanding window |
-| `co` | `bool` | `False` | Constant out-of-sample window |
-| `model_fn` | `Callable` | `None` | Function: `train_data -> fitted_model` |
-| `predict_fn` | `Callable` | `None` | Function: `(model, h) -> forecasts` |
-| `silent` | `bool` | `True` | Suppress progress output |
+| Parameter | R | Python | Type | Default | Description |
+|-----------|---|--------|------|---------|-------------|
+| data | `data` | `data` | `vector` / `ts` / `np.ndarray` | — | Time series data |
+| h | `h` | `h` | `integer` / `int` | `10` / `1` | Forecasting horizon |
+| origins | `origins` | `origins` | `integer` / `int` | `10` / `5` | Number of rolling origins |
+| call | `call` | — | `character` / — | — | String with the model call (e.g., `"alm(y~x, data=data)"`) |
+| value | `value` | — | `character` / — | `NULL` | Which value to extract from the model |
+| step | `step` | `step` | `integer` / `int` | `1` | Step between origins |
+| ci | `ci` | `ci` | `logical` / `bool` | `FALSE` / `False` | Constant in-sample (sliding window) |
+| co | `co` | `co` | `logical` / `bool` | `TRUE` / `False` | Constant out-of-sample (holdout) window |
+| model_fn | — | `model_fn` | — / `Callable` | `None` | Function: `train_data -> fitted_model` |
+| predict_fn | — | `predict_fn` | — / `Callable` | `None` | Function: `(model, h) -> forecasts` |
+| silent | — | `silent` | — / `bool` | `True` | Suppress progress output |
 
 ## Return Value
 
-### R: `rollingOrigin` object
-
-| Field | Description |
-|-------|-------------|
-| `$holdout` | Matrix of holdout values |
-| `$forecasts` | Matrix of forecasts |
-| `$origins` | Number of origins evaluated |
-
-### Python: `RollingOriginResult`
-
-| Attribute | Type | Description |
-|-----------|------|-------------|
-| `.actuals` | `np.ndarray` | The original data |
-| `.holdout` | `np.ndarray` | Matrix of actual holdout values (origins x h) |
-| `.forecasts` | `dict` | Dictionary of forecast arrays keyed by `"origin_0"`, `"origin_1"`, etc. |
-| `.origins` | `int` | Number of origins evaluated |
-| `.h` | `int` | Forecasting horizon |
+| Field | R | Python | Type | Description |
+|-------|---|--------|------|-------------|
+| holdout | `$holdout` | `.holdout` | `matrix` / `np.ndarray` | Matrix of holdout values (origins x h) |
+| forecasts | `$forecasts` | `.forecasts` | `matrix` / `dict` | Matrix of forecasts, or dict keyed by `"origin_0"`, etc. |
+| origins | `$origins` | `.origins` | `integer` / `int` | Number of origins evaluated |
+| actuals | — | `.actuals` | — / `np.ndarray` | The original data |
+| h | — | `.h` | — / `int` | Forecasting horizon |
 
 ## Key Differences
 
@@ -131,19 +108,36 @@ print(f"Holdout shape: {result.holdout.shape}")
 
 ### Expanding vs Sliding Window
 
+```r
+# R — expanding window (default)
+result_exp <- ro(y, h=5, origins=10, co=FALSE, call=ourCall)
+
+# R — sliding window (constant training size)
+result_slide <- ro(y, h=5, origins=10, ci=TRUE, co=FALSE, call=ourCall)
+```
+
 ```python
-# Expanding window (default) — training set grows at each origin
+# Python — expanding window (default) — training set grows at each origin
 result_exp = rolling_origin(y, h=5, origins=10, ci=False,
                             model_fn=model_fn, predict_fn=predict_fn)
 
-# Sliding window — training set has constant size
+# Python — sliding window — training set has constant size
 result_slide = rolling_origin(y, h=5, origins=10, ci=True,
                               model_fn=model_fn, predict_fn=predict_fn)
 ```
 
 ### Evaluating Forecasts
 
+```r
+# R
+for (i in 1:result$origins) {
+  mae_val <- mean(abs(result$holdout[i,] - result$forecasts[i,]))
+  cat("Origin", i, ": MAE=", mae_val, "\n")
+}
+```
+
 ```python
+# Python
 import numpy as np
 from greybox.measures import mae, rmse
 

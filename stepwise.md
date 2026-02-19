@@ -16,35 +16,18 @@ The algorithm is **forward-only** — variables are never removed once added.
 
 ## Parameters
 
-### R: `stepwise(data, ...)`
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `data` | data.frame | — | Response in first column, predictors in the rest |
-| `ic` | character | `"AICc"` | IC to use: `"AIC"`, `"AICc"`, `"BIC"`, `"BICc"` |
-| `silent` | logical | `TRUE` | If `FALSE`, prints progress at each step |
-| `df` | integer | `NULL` | Extra degrees of freedom (e.g. when used on residuals) |
-| `formula` | formula | `NULL` | Restrict selection to variables in the formula |
-| `subset` | vector | `NULL` | Subset of observations to use |
-| `method` | character | `"pearson"` | Correlation method: `"pearson"`, `"kendall"`, `"spearman"` |
-| `distribution` | character | `"dnorm"` | Distribution for ALM (see [ALM](ALM)) |
-| `occurrence` | character | `"none"` | Occurrence model: `"none"`, `"plogis"`, `"pnorm"` |
-| `...` | | | Additional arguments passed to `alm()` |
-
-### Python: `stepwise(data, ...)`
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `data` | dict or DataFrame | — | Response in first column/key, predictors in the rest |
-| `ic` | str | `"AICc"` | IC to use: `"AIC"`, `"AICc"`, `"BIC"`, `"BICc"` |
-| `silent` | bool | `True` | If `False`, prints progress at each step |
-| `df` | int | `None` | Extra degrees of freedom |
-| `formula` | str | `None` | Restrict selection to variables in the formula |
-| `subset` | array-like | `None` | Subset of observations to use |
-| `method` | str | `"pearson"` | Correlation method: `"pearson"`, `"kendall"`, `"spearman"` |
-| `distribution` | str | `"dnorm"` | Distribution for ALM |
-| `occurrence` | str | `"none"` | Occurrence model |
-| `**kwargs` | | | Additional arguments passed to `ALM()` |
+| Parameter | R | Python | Type | Default | Description |
+|-----------|---|--------|------|---------|-------------|
+| data | `data` | `data` | `data.frame` / `dict` or `DataFrame` | — | Response in first column, predictors in the rest |
+| ic | `ic` | `ic` | `character` / `str` | `"AICc"` | IC to use: `"AIC"`, `"AICc"`, `"BIC"`, `"BICc"` |
+| silent | `silent` | `silent` | `logical` / `bool` | `TRUE` / `True` | If `FALSE`/`False`, prints progress |
+| df | `df` | `df` | `integer` / `int` | `NULL` / `None` | Extra degrees of freedom |
+| formula | `formula` | `formula` | `formula` / `str` | `NULL` / `None` | Restrict selection to variables in formula |
+| subset | `subset` | `subset` | `vector` / `array-like` | `NULL` / `None` | Subset of observations to use |
+| method | `method` | `method` | `character` / `str` | `"pearson"` | Correlation method: `"pearson"`, `"kendall"`, `"spearman"` |
+| distribution | `distribution` | `distribution` | `character` / `str` | `"dnorm"` | Distribution for ALM |
+| occurrence | `occurrence` | `occurrence` | `character` / `str` | `"none"` | Occurrence model: `"none"`, `"plogis"`, `"pnorm"` |
+| ... | `...` | `**kwargs` | — | — | Additional arguments passed to `alm()` / `ALM()` |
 
 ## Return Value
 
@@ -104,6 +87,21 @@ model_bic = stepwise(data, ic="BIC")
 
 ### Non-silent Mode (progress output)
 
+```r
+# R — see selection progress
+model <- stepwise(data, silent=FALSE)
+# Output:
+# Formula: y~1, IC: 298.4321
+# Step 1. Formula: y~1+x1, IC: 210.1234
+# Correlations:
+#   x1: 0.876
+#   x2: 0.234
+#   x3: 0.012
+#
+# Step 2. Formula: y~1+x1+x2, IC: 205.8765
+# ...
+```
+
 ```python
 # Python — see selection progress
 model = stepwise(data, silent=False)
@@ -120,6 +118,14 @@ model = stepwise(data, silent=False)
 ```
 
 ### Accessing IC Values
+
+```r
+# R — inspect the selection path
+model <- stepwise(data)
+print(model$IC)
+# [1] 298.43 210.12 205.88 206.01
+# Note: x3 was evaluated but didn't improve IC, so the final model uses x1 + x2
+```
 
 ```python
 # Python — inspect the selection path
