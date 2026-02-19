@@ -1,4 +1,4 @@
-# CALM — Combine ALM Models
+# CALM — Combine Augmented Linear Models
 
 ## Overview
 
