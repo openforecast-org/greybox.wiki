@@ -19,7 +19,7 @@
 |-----------|---|--------|------|---------|-------------|
 | data | `data` | `data` | `data.frame` / `dict` or `DataFrame` | — | Response in first column, predictors in the rest |
 | ic | `ic` | `ic` | `character` / `str` | `"AICc"` | IC to use: `"AIC"`, `"AICc"`, `"BIC"`, `"BICc"` |
-| bruteforce | `bruteforce` | `bruteforce` | `logical` / `bool` | `FALSE` / `True` | If `TRUE`/`True`, fit all 2^k models |
+| bruteforce | `bruteforce` | `bruteforce` | `logical` / `bool` | `FALSE` / `False` | If `TRUE`/`True`, fit all 2^k models |
 | silent | `silent` | `silent` | `logical` / `bool` | `TRUE` | If `FALSE`/`False`, print progress |
 | formula | `formula` | — | `formula` / — | `NULL` | Restrict combination to variables in formula |
 | subset | `subset` | — | `vector` / — | `NULL` | Subset of observations to use |
@@ -27,7 +27,7 @@
 | parallel | `parallel` | — | `logical` / — | `FALSE` | Use parallel computation |
 | ... | `...` | `**kwargs` | — | — | Additional arguments passed to `alm()` / `ALM()` |
 
-**Note:** R defaults `bruteforce=FALSE`, Python defaults `bruteforce=True`.
+**Note:** Both R and Python default to `bruteforce=FALSE`/`False`.
 
 ## Return Value
 
@@ -99,7 +99,7 @@ x3 = np.random.normal(0, 1, 100)
 y = 1 + 2*x1 + 0.5*x2 + np.random.normal(0, 1, 100)
 
 data = {"y": y, "x1": x1, "x2": x2, "x3": x3}
-result = CALM(data, ic="AICc", bruteforce=True)
+result = CALM(data, ic="AICc", bruteforce=False)
 print(result)
 ```
 
