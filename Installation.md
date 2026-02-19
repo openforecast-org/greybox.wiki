@@ -39,7 +39,7 @@ remotes::install_github("config-i1/greybox")
   - `scales`
   - `nloptr`
 
-### Verifying Installation (R)
+### Verifying Installation
 
 To verify that Greybox is installed correctly in R:
 
@@ -54,7 +54,7 @@ library(greybox)
 ?greybox
 ```
 
-### Quick Start (R)
+### Quick Start
 
 ```r
 library(greybox)
@@ -72,22 +72,7 @@ summary(model)
 predictions <- predict(model)
 ```
 
-### Building from Source (R)
-
-To build from source in R:
-
-```r
-# Install devtools if not already installed
-install.packages("devtools")
-
-# Build from local source
-devtools::build("/path/to/greybox")
-
-# Or install from local source
-devtools::install("/path/to/greybox")
-```
-
-### Troubleshooting (R Issues)
+### Troubleshooting
 
 #### Package installation fails
 
@@ -144,7 +129,7 @@ Install optional dependencies:
 pip install greybox[dev]
 ```
 
-### Verifying Installation (Python)
+### Verifying Installation
 
 To verify that Greybox is installed correctly in Python:
 
@@ -189,7 +174,7 @@ print(model.summary())
 result = model.predict(X)
 ```
 
-### Troubleshooting (Python Issues)
+### Troubleshooting
 
 #### nlopt installation error
 
