@@ -28,7 +28,8 @@ Calculates a matrix of association measures between all pairs of variables, auto
 |-----------|---|--------|------|---------|-------------|
 | Data | `x` | `x` | data.frame / ndarray | — | Matrix or data frame of variables |
 | Response | `y` | `y` | vector / ndarray | `NULL` / `None` | Optional response variable (appended to `x`) |
-| Method | `use` | `method` | character / str | `"everything"` / `"auto"` | Method: `"auto"`, `"pearson"`, `"spearman"`, `"kendall"` |
+| What to use | `use` | - | character / str | `"na.or.complete"` | What to do with missing values |
+| Method | `method` | `method` | character / str | `"auto"` | What method to use for measures calculation |
 
 #### Returns
 
@@ -73,6 +74,7 @@ Calculates partial correlations between variables. The partial correlation betwe
 |-----------|---|--------|------|---------|-------------|
 | Data | `x` | `x` | matrix / ndarray | — | Matrix of variables (>= 2 columns) |
 | Response | `y` | `y` | vector / ndarray | `NULL` / `None` | Optional response variable (appended to `x`) |
+| What to use | `use` | - | character / str | `"na.or.complete"` |  |
 | Method | `method` | `method` | character / str | `"pearson"` | Correlation method: `"pearson"`, `"spearman"`, `"kendall"` |
 
 #### Returns
@@ -117,6 +119,7 @@ Calculates the multiple correlation coefficient between a set of predictor varia
 |-----------|---|--------|------|---------|-------------|
 | Data | `x` | `x` | matrix / ndarray | — | Matrix where the last column is the response |
 | Response | `y` | `y` | vector / ndarray | `NULL` / `None` | Optional response variable |
+| What to use | `use` | - | character / str | `"na.or.complete"` |  |
 
 #### Returns
 
@@ -144,31 +147,33 @@ print(f"Multiple correlation: {result:.4f}")
 
 ---
 
-### `determination` — Coefficient of Determination
+### `determination` — Coefficients of Determination
 
-Calculates R-squared and adjusted R-squared from actual and predicted values. Useful for evaluating model fit outside of the ALM framework.
+Calculates coefficients of determination (R²) between all provided variables. The higher the coefficient for a variable, the higher the potential multicollinearity effect when that variable is used in a regression model with other predictors.
+
+The coefficient is connected directly to Variance Inflation Factor (VIF): `VIF = 1 / (1 - R²)`. The multicollinearity can be considered serious when determination > 0.9 (which corresponds to VIF > 10).
 
 #### Parameters
 
 | Parameter | R | Python | Type | Default | Description |
 |-----------|---|--------|------|---------|-------------|
-| Actuals | `actual` | `actual` | vector / ndarray | — | Actual (observed) values |
-| Predicted | `predicted` | `predicted` | vector / ndarray | — | Predicted (fitted) values |
-| Predictors | `k` | `k` | integer / int | `1` | Number of predictors (for adjusted R-squared) |
+| Data | `xreg` | `xreg` | matrix / ndarray | — | Data frame or matrix of exogenous variables |
+| Bruteforce | `bruteforce` | `bruteforce` | logical / bool | `TRUE` | If `TRUE`, use all variables for regression (sink). If `FALSE`, use stepwise selection when n_obs <= n_vars |
 
 #### Returns
 
-Dictionary with:
-- `r2` — R-squared (coefficient of determination)
-- `adjR2` — Adjusted R-squared
+`np.ndarray` (Python) or `numeric` (R) — Vector of determination coefficients, one for each variable.
 
 #### Example
 
 ```r
 # R
-actual <- c(1, 2, 3, 4, 5)
-predicted <- c(1.1, 2.0, 3.2, 3.9, 5.1)
-determination(actual, predicted, k=1)
+xreg <- cbind(rnorm(100, 10, 3), rnorm(100, 50, 5))
+xreg <- cbind(100 + 0.5*xreg[,1] - 0.75*xreg[,2] + rnorm(100, 0, 3), xreg)
+colnames(xreg) <- c("x1", "x2", "x3")
+result <- determination(xreg)
+print(result)
+# x3 will be high (derived from x1, x2)
 ```
 
 ```python
@@ -176,11 +181,32 @@ determination(actual, predicted, k=1)
 import numpy as np
 from greybox.association import determination
 
-actual = np.array([1, 2, 3, 4, 5])
-predicted = np.array([1.1, 2.0, 3.2, 3.9, 5.1])
-result = determination(actual, predicted, k=1)
-print(f"R-squared:     {result['r2']:.4f}")
-print(f"Adj R-squared: {result['adjR2']:.4f}")
+np.random.seed(42)
+x1 = np.random.normal(10, 3, 100)
+x2 = np.random.normal(50, 5, 100)
+x3 = 100 + 0.5*x1 - 0.75*x2 + np.random.normal(0, 3, 100)
+xreg = np.column_stack([x3, x1, x2])
+result = determination(xreg)
+print(result)  # array([1.0, 0.28, 0.56])
+# x3 will be high (derived from x1, x2)
+```
+
+#### VIF Calculation
+
+To calculate VIF from determination coefficients:
+
+```python
+# Python
+vif = 1 / (1 - result)
+print(vif)
+# Values > 10 indicate serious multicollinearity
+```
+
+```r
+# R
+vif <- 1 / (1 - result)
+print(vif)
+# Values > 10 indicate serious multicollinearity
 ```
 
 ## R vs Python Differences

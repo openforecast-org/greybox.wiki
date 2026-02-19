@@ -344,7 +344,7 @@ print(summary)
 
 ## Optimizer Configuration
 
-ALM uses `nlopt` for optimization. Settings can be customized via the `nlopt_kargs` parameter (Python) or `...` arguments (R).
+ALM uses `nlopt` for optimization (`nloptr` in case of R). Settings can be customized via the `nlopt_kargs` parameter (Python) or `...` arguments (R).
 
 ### Python `nlopt_kargs` options
 
@@ -396,7 +396,7 @@ model = ALM(
 | Intercept | Included in `coef()` | Separate `model.intercept_` |
 | Predict | `predict(model, newdata=df)` | `model.predict(X)` |
 | Summary | `summary(model)` | `model.summary()` |
-| Optimizer | R's `nlminb` and `optim` | `nlopt` |
+| Optimizer | `nloptr` | `nlopt` |
 | `fast` param | Available (`TRUE` for OLS) | Not implemented |
 | sklearn compat | — | `get_params()`, `set_params()`, `score()` |
 
