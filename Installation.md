@@ -2,6 +2,8 @@
 
 This page provides detailed instructions for installing the Greybox package in both R and Python.
 
+---
+
 ## R Installation
 
 ### From CRAN (Recommended)
@@ -37,6 +39,72 @@ remotes::install_github("config-i1/greybox")
   - `scales`
   - `nloptr`
 
+### Verifying Installation (R)
+
+To verify that Greybox is installed correctly in R:
+
+```r
+# Check package version
+packageVersion("greybox")
+
+# Load the package
+library(greybox)
+
+# Get help
+?greybox
+```
+
+### Quick Start (R)
+
+```r
+library(greybox)
+
+# Simple example with mtcars data
+data <- mtcars
+
+# Fit a model
+model <- alm(mpg ~ wt + disp + hp, data, distribution = "dnorm")
+
+# Get summary
+summary(model)
+
+# Make predictions
+predictions <- predict(model)
+```
+
+### Building from Source (R)
+
+To build from source in R:
+
+```r
+# Install devtools if not already installed
+install.packages("devtools")
+
+# Build from local source
+devtools::build("/path/to/greybox")
+
+# Or install from local source
+devtools::install("/path/to/greybox")
+```
+
+### Troubleshooting (R Issues)
+
+#### Package installation fails
+
+If installation from CRAN fails, try:
+
+1. Update R to the latest version
+2. Install dependencies manually:
+```r
+install.packages(c("zoo", "scales", "nloptr"))
+```
+3. Try installing from GitHub:
+```r
+remotes::install_github("config-i1/greybox")
+```
+
+---
+
 ## Python Installation
 
 ### From PyPI (Recommended)
@@ -51,6 +119,8 @@ pip install greybox
 
 To install the latest development version from GitHub:
 
+**Option 1: Clone and install in development mode**
+
 ```bash
 # Clone the repository
 git clone https://github.com/config-i1/greybox.git
@@ -60,6 +130,13 @@ cd greybox/python
 
 # Install in development mode
 pip install -e .
+```
+
+**Option 2: Install directly from GitHub**
+
+```bash
+# Install directly from the python subdirectory
+pip install git+https://github.com/config-i1/greybox.git#subdirectory=python
 ```
 
 ### Python Requirements
@@ -80,24 +157,7 @@ Install optional dependencies:
 pip install greybox[dev]
 ```
 
-## Verifying Installation
-
-### R
-
-To verify that Greybox is installed correctly in R:
-
-```r
-# Check package version
-packageVersion("greybox")
-
-# Load the package
-library(greybox)
-
-# Get help
-?greybox
-```
-
-### Python
+### Verifying Installation (Python)
 
 To verify that Greybox is installed correctly in Python:
 
@@ -114,27 +174,7 @@ from greybox.formula import formula
 help(greybox)
 ```
 
-## Quick Start
-
-### R
-
-```r
-library(greybox)
-
-# Simple example with mtcars data
-data <- mtcars
-
-# Fit a model
-model <- alm(mpg ~ wt + disp + hp, data, distribution = "dnorm")
-
-# Get summary
-summary(model)
-
-# Make predictions
-predictions <- predict(model)
-```
-
-### Python
+### Quick Start (Python)
 
 ```python
 from greybox.formula import formula
@@ -162,9 +202,7 @@ print(model.summary())
 result = model.predict(X)
 ```
 
-## Building from Source
-
-### Python
+### Building from Source (Python)
 
 To build Greybox from source:
 
@@ -185,24 +223,7 @@ python -m build
 pip install dist/greybox-*.whl
 ```
 
-### R
-
-To build from source in R:
-
-```r
-# Install devtools if not already installed
-install.packages("devtools")
-
-# Build from local source
-devtools::build("/path/to/greybox")
-
-# Or install from local source
-devtools::install("/path/to/greybox")
-```
-
-## Troubleshooting
-
-### Python Issues
+### Troubleshooting (Python Issues)
 
 #### nlopt installation error
 
@@ -232,21 +253,7 @@ If you encounter import errors, make sure all dependencies are installed:
 pip install numpy scipy pandas nlopt
 ```
 
-### R Issues
-
-#### Package installation fails
-
-If installation from CRAN fails, try:
-
-1. Update R to the latest version
-2. Install dependencies manually:
-```r
-install.packages(c("zoo", "scales", "nloptr"))
-```
-3. Try installing from GitHub:
-```r
-remotes::install_github("config-i1/greybox")
-```
+---
 
 ## Related Pages
 
