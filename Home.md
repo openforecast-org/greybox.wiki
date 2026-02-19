@@ -8,6 +8,28 @@ The package exists in two implementations:
 - **R package** (CRAN) — the mature original, actively maintained
 - **Python package** (PyPI) — a port covering core functionality with a scikit-learn-compatible API
 
+
+## Installation
+
+See details on [[Installation]] page.
+
+### R, From CRAN (Recommended)
+
+The easiest way to install Greybox in R is from CRAN:
+
+```r
+install.packages("greybox")
+```
+
+### Python, From PyPI
+
+The easiest way to install Greybox in Python is from PyPI:
+
+```bash
+pip install greybox
+```
+
+
 ## Quick Start
 
 ### R
