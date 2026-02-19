@@ -119,20 +119,7 @@ pip install greybox
 
 To install the latest development version from GitHub:
 
-**Option 1: Clone and install in development mode**
-
-```bash
-# Clone the repository
-git clone https://github.com/config-i1/greybox.git
-
-# Navigate to the Python directory
-cd greybox/python
-
-# Install in development mode
-pip install -e .
-```
-
-**Option 2: Install directly from GitHub**
+**Install directly from GitHub**
 
 ```bash
 # Install directly from the python subdirectory
@@ -200,27 +187,6 @@ print(model.summary())
 
 # Make predictions
 result = model.predict(X)
-```
-
-### Building from Source (Python)
-
-To build Greybox from source:
-
-```bash
-# Clone the repository
-git clone https://github.com/config-i1/greybox.git
-
-# Navigate to the Python directory
-cd greybox/python
-
-# Install build tools
-pip install build
-
-# Build the package
-python -m build
-
-# Install the built package
-pip install dist/greybox-*.whl
 ```
 
 ### Troubleshooting (Python Issues)
