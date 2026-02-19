@@ -28,59 +28,22 @@ from greybox.diagnostics import outlier_dummy, OutlierResult
 
 ### Parameters
 
-#### R: `outlierdummy()`
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `object` | `alm` | — | Fitted `alm` model |
-| `level` | numeric | `0.999` | Confidence level for outlier detection |
-| `type` | character | `"rstandard"` | Residual type: `"rstandard"` or `"rstudent"` |
-
-#### Python: `outlier_dummy()`
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `model` | `ALM` | — | Fitted `ALM` model |
-| `level` | `float` | `0.999` | Confidence level for outlier detection |
-| `type` | `str` | `"rstandard"` | Residual type: `"rstandard"` or `"rstudent"` |
+| Parameter | R | Python | Type | Default | Description |
+|-----------|---|--------|------|---------|-------------|
+| model/object | `object` | `model` | `alm` / `ALM` | — | Fitted `alm` model |
+| level | `level` | `level` | `numeric` / `float` | `0.999` | Confidence level for outlier detection |
+| type | `type` | `type` | `character` / `str` | `"rstandard"` | Residual type: `"rstandard"` or `"rstudent"` |
 
 ### Return Value
 
-#### R: `outlierdummy` object
-
-| Field | Description |
-|-------|-------------|
-| `$outliers` | Matrix of dummy variables (or `NULL` if no outliers) |
-| `$statistic` | Critical values used for detection |
-| `$id` | Indices of outlier observations |
-| `$level` | Confidence level used |
-| `$type` | Residual type used |
-| `$errors` | Standardised/studentised residuals |
-
-#### Python: `OutlierResult`
-
-| Attribute | Type | Description |
-|-----------|------|-------------|
-| `.outliers` | `np.ndarray` or `None` | Matrix of dummy variables (n_obs x n_outliers), or `None` if no outliers |
-| `.statistic` | `np.ndarray` | Lower and upper critical bounds |
-| `.id` | `np.ndarray` | Indices of outlier observations |
-| `.level` | `float` | Confidence level used |
-| `.type` | `str` | Residual type used (`"rstandard"` or `"rstudent"`) |
-| `.errors` | `np.ndarray` | The standardised/studentised residuals |
-
-### Distribution-Specific Bounds
-
-The critical bounds are computed using the quantile function of the distribution family:
-
-| Distribution | Quantile Distribution |
-|--------------|----------------------|
-| `dnorm`, `dlnorm`, `ds`, `dls`, `dbcnorm`, `dfnorm`, `drectnorm` | Normal |
-| `dlaplace`, `dllaplace` | Laplace |
-| `dlogis` | Logistic |
-| `dt` | Student's t (df = residual df) |
-| `dgnorm`, `dlgnorm` | Generalised Normal |
-| `dgamma` | Gamma |
-| `dexp` | Exponential |
+| Field | R | Python | Type | Description |
+|-------|---|--------|------|-------------|
+| outliers | `$outliers` | `.outliers` | `matrix` / `np.ndarray` or `None` | Matrix of dummy variables (or `NULL` if no outliers) |
+| statistic | `$statistic` | `.statistic` | `numeric` / `np.ndarray` | Critical values used for detection |
+| id | `$id` | `.id` | `vector` / `np.ndarray` | Indices of outlier observations |
+| level | `$level` | `.level` | `numeric` / `float` | Confidence level used |
+| type | `$type` | `.type` | `character` / `str` | Residual type used |
+| errors | `$errors` | `.errors` | `vector` / `np.ndarray` | Standardised/studentised residuals |
 
 ## Examples
 
@@ -125,6 +88,16 @@ print(f"Critical bounds: {result.statistic}")
 
 ### Re-estimating with Outlier Dummies
 
+```r
+# R — add outlier dummies to the model
+if (!is.null(result$outliers)) {
+  model2 <- alm(y ~ x + result$outliers, data=data, distribution="dnorm")
+  print(paste("Original scale:", model$scale))
+  print(paste("With dummies:", model2$scale))
+}
+```
+
+
 ```python
 # Python — add outlier dummies to the model
 if result.outliers is not None:
@@ -136,6 +109,12 @@ if result.outliers is not None:
 ```
 
 ### Using Studentised Residuals
+
+```r
+# R — rstudent is more sensitive to single outliers
+result_student <- outlierdummy(model, level=0.999, type="rstudent")
+print(result_student$id)  # Outliers
+```
 
 ```python
 # Python — rstudent is more sensitive to single outliers
