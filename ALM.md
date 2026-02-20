@@ -14,42 +14,28 @@ In **Python**, `ALM` follows the scikit-learn estimator pattern: construct with 
 ```r
 library(greybox)
 
-# Generate data
-set.seed(42)
-x <- rnorm(200, 10, 3)
-y <- 5 + 2*x + rnorm(200, 0, 3)
-data <- data.frame(y=y, x=x)
-
 # Fit model
-model <- alm(y ~ x, data, distribution="dnorm")
+model <- alm(mpg ~ ., mtcars, distribution="dlnorm", subset=c(1:30))
 summary(model)
 
 # Predict
-predict(model, newdata=data.frame(x=c(8, 10, 12)), interval="prediction", level=0.95)
+predict(model, newdata=tail(mtcars, 2), interval="prediction", level=c(0.9,0.95))
 ```
 
 ### Python
 ```python
 import numpy as np
-from greybox import ALM, formula
-
-# Generate data
-np.random.seed(42)
-x = np.random.normal(10, 3, 200)
-y = 5 + 2*x + np.random.normal(0, 3, 200)
-data = {"y": y, "x": x}
+from greybox import ALM, formula, mtcars
 
 # Parse formula and fit model
-y_vec, X_mat = formula("y ~ x", data)
-model = ALM(distribution="dnorm")
+y_vec, X_mat = formula("mpg ~ .", mtcars.head(30))
+model = ALM(distribution="dlnorm")
 model.fit(X_mat, y_vec)
 print(model.summary())
 
 # Predict
-new_data = {"x": np.array([8, 10, 12])}
-_, X_new = formula("y ~ x", {**new_data, "y": np.zeros(3)})
-pred = model.predict(X_new, interval="prediction", level=0.95)
-print(pred.to_dataframe())
+_, X_new = formula("mpg ~ .", mtcars.tail(2))
+model.predict(X_new, interval="prediction", level=[0.9,0.95])
 ```
 
 ## Parameters
