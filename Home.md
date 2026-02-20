@@ -58,9 +58,7 @@ pip install greybox
 
 ```python
 import numpy as np
-from greybox.alm import ALM
-from greybox.formula import formula
-from greybox.selection import stepwise
+from greybox import ALM, formula, stepwise
 
 # Fit a model
 y, X = formula("y ~ x1 + x2", data)
@@ -72,8 +70,8 @@ print(model.summary())
 best = stepwise(data, ic="AICc", distribution="dnorm")
 
 # Forecast evaluation
-from greybox.measures import accuracy
-result = accuracy(actual, forecast)
+from greybox.measures import measures
+result = measures(actual, forecast, insample)
 ```
 
 ## Documentation
@@ -89,6 +87,12 @@ result = accuracy(actual, forecast)
 | [association](association) | Measures of association: correlation, partial correlation, determination |
 | [rolling_origin](rolling_origin) | Rolling origin cross-validation for time series |
 | [diagnostics](diagnostics) | Outlier detection and model diagnostics |
+
+Python version also includes the standard dataset from the R stats package called `mtcars`, which is a pandas data frame. It can be imported in Python via:
+
+```python
+import from greybox mtcars
+```
 
 ## R vs Python Implementation Comparison
 
