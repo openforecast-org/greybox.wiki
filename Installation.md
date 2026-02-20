@@ -34,10 +34,17 @@ remotes::install_github("config-i1/greybox")
 - R version 3.5.0 or higher
 - The following R packages are automatically installed as dependencies:
   - `stats`
+  - `generics`
   - `graphics`
-  - `zoo`
-  - `scales`
+  - `utils`
+  - `pracma`
   - `nloptr`
+  - `statmod`
+  - `zoo`
+  - `texreg`
+  - `xtable`
+  - `methods`
+  - `Rcpp` (LinkingTo)
 
 ### Verifying Installation
 
@@ -81,7 +88,7 @@ If installation from CRAN fails, try:
 1. Update R to the latest version
 2. Install dependencies manually:
 ```r
-install.packages(c("zoo", "scales", "nloptr"))
+install.packages(c("generics", "pracma", "nloptr", "statmod", "zoo", "texreg", "xtable"))
 ```
 3. Try installing from GitHub:
 ```r
@@ -104,11 +111,16 @@ pip install greybox
 
 To install the latest development version from GitHub:
 
-**Install directly from GitHub**
+```bash
+pip install greybox @ git+https://github.com/config-i1/greybox.git#subdirectory=python
+```
+
+Or clone and install in editable mode:
 
 ```bash
-# Install directly from the python subdirectory
-pip install git+https://github.com/config-i1/greybox.git#subdirectory=python
+git clone https://github.com/config-i1/greybox.git
+cd greybox/python
+pip install -e .
 ```
 
 ### Python Requirements
@@ -117,7 +129,7 @@ pip install git+https://github.com/config-i1/greybox.git#subdirectory=python
 
 | Package | Minimum Version |
 |---------|-----------------|
-| Python | 3.8+ |
+| Python | 3.9+ |
 | numpy | 1.20.0 |
 | scipy | 1.7.0 |
 | pandas | 1.3.0 |
