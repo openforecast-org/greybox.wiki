@@ -65,7 +65,7 @@ model.predict(X_new, interval="prediction", level=[0.9,0.95])
 | `loss` | str | `"likelihood"` | Loss function (see table below) |
 | `occurrence` | str | `"none"` | Occurrence model: `"none"`, `"plogis"`, `"pnorm"` |
 | `scale_formula` | array-like | `None` | Scale model formula |
-| `orders` | tuple | `(0, 0, 0)` | ARIMA orders (p,d,q) |
+| `orders` | tuple | `(0, 0, 0)` | ARIMA orders `(p, d, q)`. AR order `p`, differencing `d`, MA `q` (MA not implemented; must be 0). Example: `(1,1,0)` for ARI(1,1). |
 | `alpha` | float | `None` | Asymmetric Laplace quantile level (0–1) |
 | `shape` | float | `None` | Generalized Normal shape parameter |
 | `lambda_bc` | float | `None` | Box-Cox lambda (0–1) |
@@ -198,6 +198,8 @@ All 26 distributions supported by ALM:
 | `formula` | str | Formula string (if provided) |
 | `other_` | dict | Extra parameter values |
 | `data` | ndarray | Alias for `actuals` |
+| `arima_polynomial_` | dict or None | AR+I combined polynomial coefficients keyed by lag name, e.g. `{"yLag1": -0.8}`. `None` if no ARIMA terms. |
+| `arima_string_` | str or None | Human-readable ARIMA order string, e.g. `"ARIMA(1,0,0)"`. `None` if no ARIMA terms. |
 
 ## Methods
 
@@ -309,6 +311,13 @@ pred = model.predict(X_new, interval="prediction", level=0.95, side="upper")
 pred = model.predict(X_new, interval="prediction", level=[0.80, 0.95])
 ```
 
+> **Note:** Prediction and confidence interval bounds are computed using
+> **distribution-specific quantile functions** to match R's `predict.alm()`.
+> For example, `dlnorm` intervals are asymmetric and always positive;
+> `dpois`/`dnbinom` intervals are integer-valued; `plogis`/`pnorm` bounds
+> lie in (0, 1). Symmetric t-distribution bounds are used only for `dnorm`
+> and `dt`.
+
 ### Summary Interpretation
 
 ```python
@@ -326,6 +335,89 @@ print(summary)
 #
 # Error standard deviation: 3.0123
 # ...
+```
+
+## ARIMA (Time Series) Models
+
+ALM supports autoregressive and integrated (differencing) components via the
+`orders=(p, d, q)` parameter. Currently `p` (AR) and `d` (I) are supported;
+`q` (MA) must be 0. Lagged response values are appended automatically to the
+design matrix during fitting and prediction.
+
+### AR(1) model
+
+```r
+# R
+ts_data <- c(2.1, 3.4, 3.0, 4.2, 5.1, 4.8, 5.5, 6.0, 5.8, 6.5,
+             7.1, 6.8, 7.5, 8.0, 7.8)
+model_ar <- alm(y ~ 1, data.frame(y=ts_data), distribution="dnorm", orders=c(1,0,0))
+summary(model_ar)
+predict(model_ar, h=3, interval="prediction", level=0.9)
+```
+
+```python
+# Python
+import numpy as np
+from greybox import ALM
+from greybox.formula import formula
+
+ts = np.array([2.1, 3.4, 3.0, 4.2, 5.1, 4.8, 5.5, 6.0, 5.8, 6.5,
+               7.1, 6.8, 7.5, 8.0, 7.8])
+y, X = formula("y ~ 1", {"y": ts})  # intercept-only design matrix
+
+model_ar = ALM(distribution="dnorm", orders=(1, 0, 0))
+model_ar.fit(X, y)
+
+print(model_ar.summary())
+# Response variable: y
+# Distribution used in the estimation: Normal
+# Loss function type: likelihood
+# ARIMA(1,0,0)
+# Coefficients:
+#                Estimate Std. Error Lower 2.5% Upper 97.5%
+#  (Intercept)    1.xxxx     x.xxxx     x.xxxx      x.xxxx *
+#        yLag1   -x.xxxx     x.xxxx    -x.xxxx     -x.xxxx *
+# ...
+
+print(model_ar.arima_string_)        # 'ARIMA(1,0,0)'
+print(model_ar.arima_polynomial_)    # {'yLag1': -0.xx}
+
+# Forecast 3 steps ahead with 90% prediction intervals
+X_new = np.ones((3, 1))  # intercept column only (lags appended automatically)
+pred = model_ar.predict(X_new, interval="prediction", level=0.9)
+print(pred.to_dataframe())
+#     mean    lower    upper
+# 0   x.xx    x.xx     x.xx
+# 1   x.xx    x.xx     x.xx
+# 2   x.xx    x.xx     x.xx
+```
+
+### ARI(1,1) model with exogenous regressor
+
+```python
+# Python
+import numpy as np
+from greybox import ALM
+from greybox.formula import formula
+
+np.random.seed(42)
+n = 40
+x = np.linspace(0, 4, n)
+y_raw = 1.5 * x + np.cumsum(np.random.randn(n) * 0.5) + 10.0
+y2, X2 = formula("y ~ x", {"y": y_raw, "x": x})
+
+model_ari = ALM(distribution="dnorm", orders=(1, 1, 0))
+model_ari.fit(X2, y2)
+
+print(model_ari.summary())
+print(model_ari.arima_string_)      # 'ARIMA(1,1,0)'
+print(model_ari.arima_polynomial_)  # {'yLag1': ..., 'yLag2': ...}
+
+# Out-of-sample forecast (supply new x values; y placeholder not used)
+x_new = np.array([4.1, 4.2, 4.3])
+_, X_new2 = formula("y ~ x", {"y": np.zeros(3), "x": x_new})
+pred2 = model_ari.predict(X_new2, interval="prediction", level=0.95)
+print(pred2.to_dataframe())
 ```
 
 ## Optimizer Configuration
