@@ -12,7 +12,7 @@ The `stepwise()` function performs forward stepwise selection of regressors usin
 4. **Refit the model** — Fit ALM with the intercept and all selected variables.
 5. **Check IC improvement** — If the IC improved (decreased), go to step 2. Otherwise, stop and return the previous model.
 
-The algorithm is **forward-only** — variables are never removed once added.
+The algorithm is the trace **forward** — variables are never removed once added.
 
 ## Parameters
 
@@ -46,74 +46,78 @@ All standard ALM attributes and methods are available on the returned model (see
 
 ```r
 # R
-set.seed(42)
-x1 <- rnorm(100)
-x2 <- rnorm(100)
-x3 <- rnorm(100)
-y <- 1 + 2*x1 + 0.5*x2 + rnorm(100)
-data <- data.frame(y=y, x1=x1, x2=x2, x3=x3)
-
-model <- stepwise(data)
+model <- stepwise(mtcars, subset=c(1:30))
 summary(model)
 ```
 
 ```python
 # Python
 import numpy as np
-from greybox import stepwise
+from greybox import stepwise, mtcars
 
-np.random.seed(42)
-x1 = np.random.normal(0, 1, 100)
-x2 = np.random.normal(0, 1, 100)
-x3 = np.random.normal(0, 1, 100)
-y = 1 + 2*x1 + 0.5*x2 + np.random.normal(0, 1, 100)
-
-data = {"y": y, "x1": x1, "x2": x2, "x3": x3}
-model = stepwise(data)
+model = stepwise(mtcars.head(30))
 print(model.summary())
 ```
+
+### Forecasting
+
+```r
+# R
+predict(model, tail(mtcars,2), interval="prediction")
+```
+
+```python
+# Python
+_, X = formula(model.formula, mtcars.tail(2))
+model.predict(X, interval="prediction")
+```
+
 
 ### Different Information Criteria
 
 ```r
 # R — use BIC (tends to select smaller models)
-model_bic <- stepwise(data, ic="BIC")
+model_bic <- stepwise(mtcars, ic="BIC")
 ```
 
 ```python
 # Python
-model_bic = stepwise(data, ic="BIC")
+model_bic = stepwise(mtcars, ic="BIC")
 ```
 
 ### Non-silent Mode (progress output)
 
 ```r
 # R — see selection progress
-model <- stepwise(data, silent=FALSE)
+model <- stepwise(mtcars, silent=FALSE)
 # Output:
-# Formula: y~1, IC: 298.4321
-# Step 1. Formula: y~1+x1, IC: 210.1234
-# Correlations:
-#   x1: 0.876
-#   x2: 0.234
-#   x3: 0.012
-#
-# Step 2. Formula: y~1+x1+x2, IC: 205.8765
+# Formula: `mpg`~ 1, IC: 209.1693
+# 
+# Step 1. Formula: `mpg`~ 1+`wt`, IC: 166.8866
+# Correlations: 
+#    cyl   disp     hp   drat     wt   qsec     vs     am   gear   carb 
+# -0.852 -0.848 -0.776  0.681 -0.868  0.419  0.664  0.600  0.480 -0.551 
 # ...
 ```
 
 ```python
 # Python — see selection progress
-model = stepwise(data, silent=False)
+model = stepwise(mtcars, silent=False)
 # Output:
-# Formula: y ~ 1, IC: 298.4321
-# Step 1. Formula: y ~ 1 + x1, IC: 210.1234
-# Correlations:
-#   x1: 0.876
-#   x2: 0.234
-#   x3: 0.012
-#
-# Step 2. Formula: y ~ 1 + x1 + x2, IC: 205.8765
+# Formula: mpg ~ 1, IC: 209.1693
+# 
+# Step 1. Formula: mpg ~ 1 + wt, IC: 166.8866
+# Correlations: 
+#   cyl: 0.852
+#   disp: 0.848
+#   hp: 0.776
+#   drat: 0.681
+#   wt: 0.868
+#   qsec: 0.419
+#   vs: 0.664
+#   am: 0.600
+#   gear: 0.480
+#   carb: 0.551
 # ...
 ```
 
@@ -121,18 +125,18 @@ model = stepwise(data, silent=False)
 
 ```r
 # R — inspect the selection path
-model <- stepwise(data)
+model <- stepwise(mtcars)
 print(model$IC)
-# [1] 298.43 210.12 205.88 206.01
-# Note: x3 was evaluated but didn't improve IC, so the final model uses x1 + x2
+# Intercept        wt      qsec        am      carb 
+#  209.1693  166.8866  158.2020  156.4271  157.9231
+# Note: carb was evaluated but didn't improve IC, so the final model drops it
 ```
 
 ```python
 # Python — inspect the selection path
 model = stepwise(data)
 print(model.ic_values)
-# {'Intercept': 298.43, 'x1': 210.12, 'x2': 205.88, 'x3': 206.01}
-# Note: x3 was evaluated but didn't improve IC, so the final model uses x1 + x2
+# {'Intercept': np.float64(209.16930921944117), ...
 
 print(f"Selection took {model.time_elapsed:.2f} seconds")
 ```
