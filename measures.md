@@ -245,12 +245,12 @@ print(f"MRE:          {mre(actual, forecast):.4f}")
 
 | Measure | R | Python |
 |---------|---|--------|
-| ME, MAE, MSE, RMSE | Yes | Yes |
-| MPE, MAPE | Yes | Yes |
-| MASE, RMSSE, SAME | Yes | Yes |
-| rMAE, rRMSE, rAME | Yes | Yes |
-| GMRAE | Yes | Yes |
-| sMSE, sPIS, sCE | Yes | Yes |
+| ME, MAE, MSE, RMSE | Yes | Yes (`greybox.point_measures`) |
+| MPE, MAPE | Yes | Yes (`greybox.point_measures`) |
+| MASE, RMSSE, SAME | Yes | Yes (`greybox.point_measures`) |
+| rMAE, rRMSE, rAME | Yes | Yes (`greybox.point_measures`) |
+| GMRAE | Yes | Yes (`greybox.point_measures`) |
+| sMSE, sPIS, sCE | Yes | Yes (`greybox.point_measures`) |
 | MIS, sMIS, rMIS | Yes | Yes (via `greybox.quantile_measures`) |
 | pinball | Yes | Yes (via `greybox.quantile_measures`) |
 | asymmetry | Yes | Yes (via `greybox.hm`) |
