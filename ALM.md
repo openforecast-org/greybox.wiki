@@ -390,6 +390,140 @@ pred2 = model_ari.predict(X_new2, interval="prediction", level=0.95)
 print(pred2.to_dataframe())
 ```
 
+## ARDL Distributed Lag Models
+
+An Autoregressive Distributed Lag (ARDL) model combines AR dynamics (`orders` parameter)
+with distributed lags of exogenous regressors created with the **backshift operator `B()`**.
+This allows modelling the full dynamic response of `y` to a one-unit shock in `x` over time.
+
+### B() — Backshift Operator
+
+`B(x, k)` creates a lagged (k > 0) or lead (k < 0) copy of variable `x`. It is designed
+to be used directly inside formula strings.
+
+#### Signature
+
+```r
+# R
+B(x, k, ...)          # k > 0: lag, k < 0: lead, k = 0: identity
+```
+
+```python
+# Python
+from greybox import B
+B(x, k, gaps="auto")  # same semantics
+```
+
+#### Parameters
+
+| Parameter | R | Python | Type | Default | Description |
+|-----------|---|--------|------|---------|-------------|
+| `x` | `x` | `x` | array-like | — | Input variable |
+| `k` | `k` | `k` | int | — | Lag order; positive = lag, negative = lead, 0 = identity |
+| `gaps` | `...` (via `xregExpander`) | `gaps` | str | `"auto"` | Boundary fill: `"auto"`, `"NAs"`, `"zero"`, `"naive"`, `"extrapolate"` |
+
+#### Simple lag/lead examples
+
+```r
+# R
+y <- rnorm(10)
+B(y, 1)   # lag-1: B(y,1)[t] = y[t-1]
+B(y, -1)  # lead-1: B(y,-1)[t] = y[t+1]
+B(y, 2)   # lag-2
+```
+
+```python
+# Python
+import numpy as np
+from greybox import B
+
+y = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
+B(y, 1)   # array([1., 1., 2., 3., 4.])  (boundary extrapolated)
+B(y, -1)  # array([2., 3., 4., 5., 5.])
+B(y, 2)   # array([1., 1., 1., 2., 3.])
+```
+
+### multipliers() — Dynamic Multipliers
+
+`multipliers()` computes the impulse-response of `y` to a one-unit shock in `x` over
+forecast horizon `h`. It reads the distributed-lag coefficients (`x`, `B(x,1)`,
+`B(x,2)`, ...) from a fitted ALM model and combines them with the AR polynomial via
+the recurrence:
+
+```
+m_0 = β_0
+m_s = β_s + Σ_{i=1}^{min(p,s)} φ_i · m_{s-i}
+```
+
+#### Signature
+
+```r
+# R
+multipliers(object, parm, h = 10)
+```
+
+```python
+# Python
+from greybox import multipliers
+multipliers(model, parm, h=10)
+```
+
+#### Parameters
+
+| Parameter | R | Python | Type | Default | Description |
+|-----------|---|--------|------|---------|-------------|
+| `object` / `model` | `object` | `model` | ALM | — | Fitted ALM model |
+| `parm` | `parm` | `parm` | str | — | Variable name as it appears in the design matrix |
+| `h` | `h` | `h` | int | `10` | Forecast horizon |
+
+#### Returns
+
+Named numeric vector (R) or dict (Python): `{"h1": m1, "h2": m2, ..., "hh": mh}`.
+
+### Example: ARDL with distributed lags and AR(1)
+
+```r
+# R — Seatbelts dataset (UK road casualties)
+library(greybox)
+model <- alm(drivers ~ kms + B(kms, 1) + B(kms, 2),
+             Seatbelts, distribution = "dnorm", orders = c(1, 0, 0))
+summary(model)
+
+# Dynamic multipliers of kms over 10 periods
+multipliers(model, "kms", h = 10)
+# h1        h2        h3  ...
+# 0.xxxx    0.xxxx    0.xxxx
+```
+
+```python
+# Python — synthetic ARDL(1,0,0) with distributed lags
+import numpy as np
+from greybox import ALM, formula, B, multipliers
+
+np.random.seed(42)
+n = 60
+x = np.random.randn(n).cumsum()
+y = 0.5 * x + 0.3 * B(x, 1) + 0.2 * B(x, 2) + np.random.randn(n) * 0.5
+data = {"y": y, "x": x}
+
+y_vec, X_mat = formula("y ~ x + B(x, 1) + B(x, 2)", data)
+model = ALM(distribution="dnorm", orders=(1, 0, 0))
+model.fit(X_mat, y_vec)
+print(model.summary())
+# Coefficients:
+#                Estimate  Std. Error ...
+#  (Intercept)  ...
+#  x            ~0.50
+#  B(x,1)       ~0.30
+#  B(x,2)       ~0.20
+#  yLag1        ...
+
+# Dynamic multipliers: cumulative effect of a 1-unit shock to x
+dm = multipliers(model, "x", h=10)
+print(dm)
+# {'h1': 0.50, 'h2': 0.77, 'h3': 0.82, ...}
+```
+
 ## Optimizer Configuration
 
 ALM uses `nlopt` for optimization (`nloptr` in case of R). Settings can be customized via the `nlopt_kargs` parameter (Python) or `...` arguments (R).
