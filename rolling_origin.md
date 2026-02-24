@@ -231,24 +231,15 @@ y = np.cumsum(np.random.randn(100))
 result = rolling_origin(y, h=5, origins=10,
     call=lambda data, h: np.full(h, data.mean()))
 
-# MAE per forecast step (averaged over origins)
-mae_per_step = np.nanmean(np.abs(result.holdout - result.mean), axis=1)
-for step, mae in enumerate(mae_per_step, 1):
-    print(f"h={step}: MAE={mae:.4f}")
-```
+from greybox.point_measures import rmse
 
-## Backward Compatibility
-
-The old two-callback API (`model_fn` / `predict_fn`) still works but emits a `DeprecationWarning`:
-
-```python
-# Deprecated — use call= instead
-result = rolling_origin(y, h=5, origins=10,
-    model_fn=lambda data: fit_model(data),
-    predict_fn=lambda model, h: model.forecast(h))
+# RMSE per forecast step (averaged over origins)
+for step in range(result.holdout.shape[0]):
+    err = rmse(result.holdout[step], result.mean[step])
+    print(f"h={step + 1}: RMSE={err:.4f}")
 ```
 
 ## References
 
 - Tashman, L.J. (2000). Out-of-sample tests of forecasting accuracy: an analysis and review. *International Journal of Forecasting*, 16(4), pp.437-450.
-- Svetunkov, I. (2023). Statistics for Business Analytics. [https://openforecast.org/sba/](https://openforecast.org/sba/)
+- Svetunkov, I. (2023). Forecasting and Analytics with the Augmented Dynamic Adaptive Model. Chapter 2. [https://openforecast.org/adam/](https://openforecast.org/adam/)

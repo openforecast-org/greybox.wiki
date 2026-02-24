@@ -63,7 +63,7 @@
 
 | Method | Description |
 |--------|-------------|
-| `summary(level=0.95)` | Returns `LmCombineSummary` with coefficients, std errors, importance, confidence intervals |
+| `summary(level=0.95)` | Returns `CALMSummary` with coefficients, std errors, importance, confidence intervals |
 | `predict(X, interval, level, side)` | Returns `PredictionResult` (see [ALM](ALM#predictionresult-python)) |
 | `confint(parm, level)` | Confidence intervals for parameters |
 | `vcov()` | Variance-covariance matrix |

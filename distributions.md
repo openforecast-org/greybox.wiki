@@ -92,26 +92,26 @@ Some distributions require an additional parameter beyond the standard location 
 
 The `greybox.distributions` module provides `d/p/q/r` functions for each distribution:
 
-- **d** — density (PDF/PMF): `dnorm(x, mean=0, sd=1)`
-- **p** — cumulative distribution (CDF): `pnorm(q, mean=0, sd=1)`
-- **q** — quantile (inverse CDF): `qnorm(p, mean=0, sd=1)`
-- **r** — random generation: `rnorm(n, mean=0, sd=1)`
+- **d** — density (PDF/PMF): `dnorm(x, loc=0, scale=1)`
+- **p** — cumulative distribution (CDF): `pnorm(q, loc=0, scale=1)`
+- **q** — quantile (inverse CDF): `qnorm(p, loc=0, scale=1)`
+- **r** — random generation: `rnorm(n, loc=0, scale=1)`
 
 ```python
 from greybox import distributions as dist
 
 # Normal distribution
-dist.dnorm(0, mean=0, sd=1)      # density at x=0
-dist.pnorm(1.96, mean=0, sd=1)   # CDF at q=1.96
-dist.qnorm(0.975, mean=0, sd=1)  # quantile at p=0.975
-dist.rnorm(100, mean=0, sd=1)    # 100 random draws
+dist.dnorm(0, loc=0, scale=1)       # density at x=0
+dist.pnorm(1.96, loc=0, scale=1)    # CDF at q=1.96
+dist.qnorm(0.975, loc=0, scale=1)   # quantile at p=0.975
+dist.rnorm(100, loc=0, scale=1)     # 100 random draws
 
 # Laplace distribution
-dist.dlaplace(0, mu=0, scale=1)
-dist.plaplace(0, mu=0, scale=1)
+dist.dlaplace(0, loc=0, scale=1)
+dist.plaplace(0, loc=0, scale=1)
 
 # Generalized Normal
-dist.dgnorm(0, mu=0, scale=1, shape=2)
+dist.dgnorm(0, loc=0, scale=1, shape=2)
 ```
 
 ## Using Distributions with ALM
