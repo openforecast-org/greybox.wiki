@@ -4,7 +4,7 @@
 
 The forecast accuracy metrics are organized across three modules:
 
-- **`greybox.measures`** — Point forecast measures (ME, MAE, MSE, RMSE, MPE, MAPE, MASE, etc.) and convenience functions (`accuracy()`, `measures()`)
+- **`greybox.point_measures`** — Point forecast measures (ME, MAE, MSE, RMSE, MPE, MAPE, MASE, etc.) and convenience function (`measures()`)
 - **`greybox.quantile_measures`** — Quantile scoring (`pinball()`) and interval scoring (`mis()`, `smis()`, `rmis()`)
 - **`greybox.hm`** — Half-moment measures (`hm()`, `ham()`, `asymmetry()`, `extremity()`, `cextremity()`) and Mean Root Error (`mre()`)
 
@@ -131,25 +131,11 @@ from greybox.hm import hm, ham, asymmetry, extremity, cextremity, mre
 
 ## Convenience Functions
 
-### `accuracy()` — Quick summary of common measures
-
-```python
-# Python
-from greybox.measures import accuracy
-
-actual = np.array([1, 2, 3, 4, 5])
-forecast = np.array([1.1, 2.0, 3.2, 3.9, 5.1])
-
-result = accuracy(actual, forecast)
-# {'ME': -0.06, 'MAE': 0.12, 'MSE': 0.018, 'RMSE': 0.134,
-#  'MPE': -2.67, 'MAPE': 4.67, 'MASE': 0.12}
-```
-
 ### `measures()` — Comprehensive evaluation with training data
 
 ```python
 # Python
-from greybox.measures import measures
+from greybox.point_measures import measures
 
 # holdout = test actuals, forecast = predictions, actual = training data
 result = measures(holdout, forecast, actual_train, digits=4, benchmark="naive")
@@ -179,7 +165,7 @@ MAPE(actual, forecast)    # percentage error
 ```python
 # Python
 import numpy as np
-from greybox.measures import mae, mse, rmse, mape, mase, accuracy
+from greybox.point_measures import mae, mse, rmse, mape, mase
 
 actual = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
 forecast = np.array([1.1, 2.0, 3.2, 3.9, 5.1, 6.0, 7.1, 8.0, 9.2, 10.1])
@@ -191,20 +177,11 @@ print(f"MAPE: {mape(actual, forecast):.2f}%")
 print(f"MASE: {mase(actual, forecast):.4f}")
 ```
 
-### Using `accuracy()`
-
-```python
-# Python
-result = accuracy(actual, forecast)
-for name, value in result.items():
-    print(f"{name:>6}: {value:.4f}")
-```
-
 ### Relative Measures with Benchmark
 
 ```python
 # Python
-from greybox.measures import rmae, rrmse
+from greybox.point_measures import rmae, rrmse
 
 # Compare against a naive forecast (last value repeated)
 benchmark = np.full_like(forecast, actual[-1])
@@ -280,7 +257,6 @@ print(f"MRE:          {mre(actual, forecast):.4f}")
 | hm, ham | Yes | Yes (via `greybox.hm`) |
 | extremity, cextremity | Yes | Yes (via `greybox.hm`) |
 | MRE | Yes | Yes (via `greybox.hm`) |
-| `accuracy()` | Yes | Yes |
 | `measures()` | Yes | Yes |
 
 ## References

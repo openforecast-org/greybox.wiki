@@ -40,42 +40,31 @@ model.predict(X_new, interval="prediction", level=[0.9,0.95])
 
 ## Parameters
 
-### R: `alm(formula, data, ...)`
+### Parameters
 
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `formula` | formula | — | R formula, e.g. `y ~ x1 + x2` |
-| `data` | data.frame | — | Data containing the variables |
-| `subset` | vector | `NULL` | Subset of observations to use |
-| `na.action` | function | — | How to handle NAs |
-| `distribution` | character | `"dnorm"` | Distribution (see table below) |
-| `loss` | character | `"likelihood"` | Loss function (see table below) |
-| `occurrence` | character | `"none"` | Occurrence model: `"none"`, `"plogis"`, `"pnorm"` |
-| `scale` | formula | `NULL` | Scale model formula |
-| `orders` | vector | `c(0,0,0)` | ARIMA orders (p,d,q) |
-| `parameters` | vector | `NULL` | Initial parameter values |
-| `fast` | logical | `FALSE` | Use fast estimation (OLS only) |
-| `...` | | | Additional: `alpha`, `size`, `nu`, `shape`, `lambda`, `lambdaBC`, `FI` |
-
-### Python: `ALM(...)`
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `distribution` | str | `"dnorm"` | Distribution (see table below) |
-| `loss` | str | `"likelihood"` | Loss function (see table below) |
-| `occurrence` | str | `"none"` | Occurrence model: `"none"`, `"plogis"`, `"pnorm"` |
-| `scale_formula` | array-like | `None` | Scale model formula |
-| `orders` | tuple | `(0, 0, 0)` | ARIMA orders `(p, d, q)`. AR order `p`, differencing `d`, MA `q` (MA not implemented; must be 0). Example: `(1,1,0)` for ARI(1,1). |
-| `alpha` | float | `None` | Asymmetric Laplace quantile level (0–1) |
-| `shape` | float | `None` | Generalized Normal shape parameter |
-| `lambda_bc` | float | `None` | Box-Cox lambda (0–1) |
-| `size` | float | `None` | Negative Binomial / Binomial size |
-| `nu` | float | `None` | Student's t / Chi-squared degrees of freedom |
-| `trim` | float | `0.0` | Trim proportion for ROLE loss |
-| `lambda_l1` | float | `None` | L1 regularization (LASSO) |
-| `lambda_l2` | float | `None` | L2 regularization (RIDGE) |
-| `nlopt_kargs` | dict | `{}` | Optimizer settings (see Optimizer section) |
-| `verbose` | int | `0` | Verbosity level |
+| Parameter | R | Python | Type | Default | Description |
+|-----------|---|--------|------|---------|-------------|
+| Formula | `formula` | — | formula | — | R formula, e.g. `y ~ x1 + x2`; in Python use `formula()` to get X, y |
+| Data | `data` | — | data.frame | — | Data containing the variables; in Python pass X, y directly |
+| Subset | `subset` | — | vector | `NULL` | Subset of observations to use |
+| NA action | `na.action` | — | function | — | How to handle NAs |
+| Distribution | `distribution` | `distribution` | str | `"dnorm"` | Distribution (see Distributions table) |
+| Loss | `loss` | `loss` | str | `"likelihood"` | Loss function (see Loss Functions table) |
+| Occurrence | `occurrence` | `occurrence` | str | `"none"` | Occurrence model: `"none"`, `"plogis"`, `"pnorm"` |
+| Scale formula | `scale` | `scale_formula` | formula / array-like | `NULL` / `None` | Scale model formula |
+| ARIMA orders | `orders` | `orders` | vector / tuple | `c(0,0,0)` / `(0,0,0)` | ARIMA orders (p, d, q); MA (q) not implemented, must be 0 |
+| Initial params | `parameters` | — | vector | `NULL` | Initial parameter values |
+| Fast mode | `fast` | — | logical | `FALSE` | OLS fast estimation; not implemented in Python |
+| Alpha | `alpha` (via `...`) | `alpha` | float | `NULL` / `None` | Asymmetric Laplace quantile level (0–1) |
+| Shape | `shape` (via `...`) | `shape` | float | `NULL` / `None` | Generalized Normal shape parameter |
+| Box-Cox lambda | `lambdaBC` (via `...`) | `lambda_bc` | float | `NULL` / `None` | Box-Cox lambda (0–1) |
+| Size | `size` (via `...`) | `size` | float | `NULL` / `None` | Negative Binomial / Binomial size |
+| Nu | `nu` (via `...`) | `nu` | float | `NULL` / `None` | Student's t / Chi-squared degrees of freedom |
+| Trim | — | `trim` | float | `0.0` | Trim proportion for ROLE loss |
+| L1 lambda | — | `lambda_l1` | float | `None` | L1 regularization weight (LASSO) |
+| L2 lambda | — | `lambda_l2` | float | `None` | L2 regularization weight (RIDGE) |
+| Optimizer | — | `nlopt_kargs` | dict | `{}` | Optimizer settings (see Optimizer section) |
+| Verbosity | — | `verbose` | int | `0` | Verbosity level |
 
 ## Distributions
 
@@ -151,72 +140,53 @@ All 26 distributions supported by ALM:
 
 ## Attributes / Return Values
 
-### R attributes (accessed via `model$...` or generic functions)
+### Attributes
 
-| Attribute | Description |
-|-----------|-------------|
-| `coefficients` | Estimated coefficients |
-| `fitted.values` / `fitted` | Fitted values |
-| `residuals` | Model residuals |
-| `mu` | Location parameter values |
-| `scale` | Scale parameter |
-| `distribution` | Distribution used |
-| `logLik` | Log-likelihood |
-| `loss` | Loss function type |
-| `lossValue` | Final loss function value |
-| `df.residual` | Residual degrees of freedom |
-| `df` | Model degrees of freedom |
-| `other` | Extra parameter value (alpha, shape, etc.) |
-| `timeElapsed` | Computation time (seconds) |
-| `FI` | Fisher Information matrix |
-
-### Python properties (accessed via `model.property_name`)
-
-| Property | Type | Description |
-|----------|------|-------------|
-| `coef` | ndarray | Slope coefficients (excluding intercept) |
-| `coefficients` | ndarray | Same as `coef` |
-| `intercept_` | float | Intercept value |
-| `fitted` | ndarray | Fitted values |
-| `residuals` | ndarray | Model residuals |
-| `actuals` | ndarray | Original response values |
-| `scale` | float | Scale parameter |
-| `sigma` | float | Residual standard error |
-| `loglik` / `log_lik` | float | Log-likelihood |
-| `aic` | float | Akaike Information Criterion |
-| `aicc` | float | Corrected AIC |
-| `bic` | float | Bayesian Information Criterion |
-| `bicc` | float | Corrected BIC |
-| `loss_value` | float | Final loss function value |
-| `time_elapsed` | float | Computation time (seconds) |
-| `df_residual_` | int | Residual degrees of freedom |
-| `distribution_` | str | Distribution name |
-| `loss_` | str | Loss function name |
-| `nobs` | int | Number of observations |
-| `nparam` | int | Number of parameters |
-| `n_param` | dict | `{"number": nparam, "df": df_residual}` |
-| `formula` | str | Formula string (if provided) |
-| `other_` | dict | Extra parameter values |
-| `data` | ndarray | Alias for `actuals` |
-| `arima_polynomial_` | dict or None | AR+I combined polynomial coefficients keyed by lag name, e.g. `{"yLag1": -0.8}`. `None` if no ARIMA terms. |
-| `arima_string_` | str or None | Human-readable ARIMA order string, e.g. `"ARIMA(1,0,0)"`. `None` if no ARIMA terms. |
+| Attribute | R | Python | Type | Description |
+|-----------|---|--------|------|-------------|
+| Coefficients | `coefficients` | `coefficients` / `coef` | ndarray | Estimated coefficients |
+| Intercept | — | `intercept_` | float | Intercept value |
+| Fitted values | `fitted.values` / `fitted` | `fitted` | ndarray | Fitted values |
+| Residuals | `residuals` | `residuals` | ndarray | Model residuals |
+| Actuals | — | `actuals` / `data` | ndarray | Original response values |
+| Location (mu) | `mu` | — | ndarray | Location parameter values (identity-link: same as fitted) |
+| Scale | `scale` | `scale` | float | Scale parameter |
+| Sigma | — | `sigma` | float | Residual standard error |
+| Log-likelihood | `logLik` | `loglik` / `log_lik` | float | Log-likelihood |
+| AIC | — | `aic` | float | Akaike Information Criterion |
+| AICc | — | `aicc` | float | Corrected AIC |
+| BIC | — | `bic` | float | Bayesian Information Criterion |
+| BICc | — | `bicc` | float | Corrected BIC |
+| Loss value | `lossValue` | `loss_value` | float | Final loss function value |
+| Time elapsed | `timeElapsed` | `time_elapsed` | float | Computation time (seconds) |
+| Residual df | `df.residual` | `df_residual_` | int | Residual degrees of freedom |
+| Model df | `df` | — | int | Model degrees of freedom |
+| Distribution | `distribution` | `distribution_` | str | Distribution name |
+| Loss type | `loss` | `loss_` | str | Loss function name |
+| Observations | — | `nobs` | int | Number of observations |
+| Parameters | — | `nparam` / `n_param` | int / dict | Number of parameters; `n_param` returns `{"number": nparam, "df": df_residual}` |
+| Formula | — | `formula` | str | Formula string (if provided) |
+| Extra params | `other` | `other_` | dict | Extra parameter values (alpha, shape, etc.) |
+| Fisher info | `FI` | — | matrix | Fisher Information matrix |
+| ARIMA polynomial | — | `arima_polynomial_` | dict or None | AR+I polynomial coefficients keyed by lag name; `None` if no ARIMA |
+| ARIMA string | — | `arima_string_` | str or None | Human-readable ARIMA order string, e.g. `"ARIMA(1,0,0)"`; `None` if no ARIMA |
 
 ## Methods
 
-| R Generic | Python Method | Description |
-|-----------|--------------|-------------|
-| `summary(model)` | `model.summary(level=0.95)` | Summary with coefficients, std errors, p-values, significance |
-| `predict(model, newdata, interval, level, side)` | `model.predict(X, interval, level, side)` | Predictions with optional intervals |
-| `confint(model, parm, level)` | `model.confint(parm, level)` | Confidence intervals for parameters |
-| `vcov(model)` | `model.vcov()` | Variance-covariance matrix |
-| `coef(model)` | `model.coef` (property) | Extract coefficients |
-| `sigma(model)` | `model.sigma` (property) | Residual standard error |
-| `logLik(model)` | `model.loglik` (property) | Log-likelihood |
-| `nobs(model)` | `model.nobs` (property) | Number of observations |
-| `nparam(model)` | `model.nparam` (property) | Number of parameters |
-| — | `model.score(X, y, metric)` | Score using metric: `"likelihood"`, `"MSE"`, `"MAE"`, `"R2"` |
-| — | `model.get_params()` | Get constructor parameters (sklearn compat) |
-| — | `model.set_params(**params)` | Set constructor parameters (sklearn compat) |
+| Method | R | Python | Description |
+|--------|---|--------|-------------|
+| `summary` | `summary(model)` | `model.summary(level=0.95)` | Summary with coefficients, std errors, p-values, significance |
+| `predict` | `predict(model, newdata, interval, level, side)` | `model.predict(X, interval, level, side)` | Predictions with optional intervals |
+| `confint` | `confint(model, parm, level)` | `model.confint(parm, level)` | Confidence intervals for parameters |
+| `vcov` | `vcov(model)` | `model.vcov()` | Variance-covariance matrix |
+| `coef` | `coef(model)` | `model.coef` (property) | Extract coefficients |
+| `sigma` | `sigma(model)` | `model.sigma` (property) | Residual standard error |
+| `logLik` | `logLik(model)` | `model.loglik` (property) | Log-likelihood |
+| `nobs` | `nobs(model)` | `model.nobs` (property) | Number of observations |
+| `nparam` | `nparam(model)` | `model.nparam` (property) | Number of parameters |
+| `score` | — | `model.score(X, y, metric)` | Score using metric: `"likelihood"`, `"MSE"`, `"MAE"`, `"R2"` |
+| `get_params` | — | `model.get_params()` | Get constructor parameters (sklearn compat) |
+| `set_params` | — | `model.set_params(**params)` | Set constructor parameters (sklearn compat) |
 
 ## PredictionResult (Python)
 

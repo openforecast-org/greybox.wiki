@@ -129,7 +129,6 @@ import from greybox mtcars
 | Half-moment measures | `hm()`, `ham()`, `asymmetry()`, etc. | `hm()`, `ham()`, `asymmetry()`, etc. | Implemented |
 | Pinball loss | `pinball()` | `pinball()` | Implemented |
 | `measures()` | `measures()` | `measures()` | Implemented |
-| `accuracy()` | `accuracy()` | `accuracy()` | Implemented |
 
 ### Measures of Association
 
