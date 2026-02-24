@@ -110,7 +110,6 @@ import from greybox mtcars
 |---------|-----------|-----------------|--------|
 | Stepwise selection | `stepwise()` | `stepwise()` | Implemented |
 | Model combination | `calm()` | `CALM()` | Implemented |
-| Dynamic combination | `lmDynamic()` | — | R only |
 
 ### Prediction
 
@@ -195,7 +194,6 @@ R uses `camelCase`, Python uses `snake_case`:
 |---|--------|
 | `alm()` | `ALM().fit()` |
 | `calm()` | `CALM()` |
-| `lmDynamic()` | — |
 | `xregExpander()` | `xreg_expander()` |
 | `xregTransformer()` | `xreg_transformer()` |
 | `xregMultiplier()` | `xreg_multiplier()` |
