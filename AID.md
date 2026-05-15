@@ -187,12 +187,38 @@ print(cat)
 ```
 
 
+## Methods on the result objects
+
+Both implementations expose the same two methods on the `aid` / `aid_cat` return values:
+
+| Method | R | Python | Description |
+|--------|---|--------|-------------|
+| `print` | `print(res)` | `print(res)` | Demand-type and anomaly summary. |
+| `plot`  | `plot(res)`  | `res.plot()` | For `aid()`: time series with red/green stockout boundary lines and grey shading; leading-zero block shaded blue when `new`, trailing-zero block shaded orange when `obsolete`. For `aid_cat()`: the 2×3 demand-category panel with cell counts and row / column marginals. |
+
+Both implementations also expose the same fields directly: in R via `$` (`res$stockouts$start`), in Python via attribute access (`res.stockouts.start`). The Python nested fields are typed dataclasses (`AidType`, `Stockouts`) that *also* support dict-style subscripts (`res.stockouts["start"]`) for backward compatibility with code written against the earlier dict-based API.
+
+```python
+# Python — attribute access matches R's $.$.$ pattern
+res = aid(y)
+res.stockouts.start    # numpy.ndarray of 1-based positions
+res.stockouts.dummy    # length-n 0/1 indicator vector
+res.type.type1         # "count" or "fractional"
+
+# Dict-style subscripts also work
+res.stockouts["start"]
+res.type["type1"]
+
+ax = res.plot()        # matplotlib Axes
+```
+
 ## Notes on the Python implementation
 
 - Top-level imports: `from greybox import aid, aid_cat`.
+- `matplotlib>=3.5` is a hard dependency, so `res.plot()` always works.
 - Mirrors the R algorithm one-to-one; categorical decisions (`name`, `type`, `new`, `obsolete`, `stockouts$start`/`$end`) match R exactly on the same input.
 - Numerical IC values agree with R to about `1e-3` because Python uses `nlopt` while R uses `nloptr`; the two optimisers converge to nearly-but-not-quite-identical optima.
-- Stockout positions in `stockouts["start"]` / `stockouts["end"]` are reported as 1-based indices to match R; the `dummy`, `new`, and `obsolete` arrays are positional (binary) vectors of length `n` and behave identically in both languages.
+- Stockout positions in `stockouts.start` / `stockouts.end` are reported as 1-based indices to match R; the `dummy`, `new`, and `obsolete` arrays are positional (binary) vectors of length `n` and behave identically in both languages.
 - The internal smoothing steps use [LOWESS and SuperSmoother](Smoothers), which match R to machine precision.
 
 

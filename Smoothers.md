@@ -156,6 +156,32 @@ sm_heavy = supsmu(x, y, bass=5.0)
 ```
 
 
+## Plotting the smoother output
+
+Neither `lowess()` nor `supsmu()` has a dedicated method on either side — the return value is just `list(x, y)` in R / `{"x", "y"}` in Python. Plotting is therefore a standard one-liner.
+
+```r
+# R
+plot(x, y)
+sm <- lowess(x, y)
+lines(sm$x, sm$y, col = "red")
+```
+
+```python
+# Python
+import matplotlib.pyplot as plt
+from greybox import lowess, supsmu
+
+plt.scatter(x, y, s=10, alpha=0.5, label="data")
+lo = lowess(x, y, f=0.4)
+sm = supsmu(x, y)
+plt.plot(lo["x"], lo["y"], color="red",  label="LOWESS")
+plt.plot(sm["x"], sm["y"], color="blue", label="SuperSmoother")
+plt.legend()
+plt.show()
+```
+
+
 ## Notes on the Python implementation
 
 - Top-level import: `from greybox import lowess, supsmu`.
