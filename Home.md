@@ -87,6 +87,8 @@ result = measures(actual, forecast, insample)
 | [association](association) | Measures of association: correlation, partial correlation, determination |
 | [rolling_origin](rolling_origin) | Rolling origin cross-validation for time series |
 | [diagnostics](diagnostics) | Outlier detection and model diagnostics |
+| [Smoothers](Smoothers) | Non-parametric smoothers: LOWESS and SuperSmoother |
+| [AID](AID) | Automatic Identification of Demand — six demand categories, stockout detection |
 
 Python version also includes the standard dataset from the R stats package called `mtcars`, which is a pandas data frame. It can be imported in Python via:
 
@@ -156,12 +158,19 @@ import from greybox mtcars
 | Temporal dummies | `temporalDummy()` | `temporal_dummy()` | Implemented |
 | Outlier dummies | `outlierdummy()` | `outlier_dummy()` | Implemented |
 
+### Smoothers
+
+| Feature | R Function | Python Function | Status |
+|---------|-----------|-----------------|--------|
+| LOWESS         | `lowess()` (from `stats`) | `lowess()`  | Implemented |
+| SuperSmoother  | `supsmu()` (from `stats`) | `supsmu()`  | Implemented |
+
 ### Information Criteria
 
 | Feature | R Function | Python Function | Status |
 |---------|-----------|-----------------|--------|
 | AIC / AICc / BIC / BICc | `AIC()`, `AICc()`, `BIC()`, `BICc()` | `ALM.aic`, `.aicc`, `.bic`, `.bicc` | Implemented (as properties) |
-| Point IC | `pointLik()`, `pAIC()`, `pAICc()`, `pBIC()` | `point_lik()` | Partial |
+| Point IC | `pointLik()`, `pAIC()`, `pAICc()`, `pBIC()` | `point_lik()`, `point_lik_cumulative()` | Partial |
 
 ### Visualization
 
@@ -175,7 +184,8 @@ import from greybox mtcars
 
 | Feature | R Function | Python Function | Status |
 |---------|-----------|-----------------|--------|
-| Demand identification | `aid()` | — | R only |
+| Demand identification (single series) | `aid()`    | `aid()`     | Implemented |
+| Demand identification (many series)   | `aidCat()` | `aid_cat()` | Implemented |
 
 ### Utilities
 
@@ -201,6 +211,7 @@ R uses `camelCase`, Python uses `snake_case`:
 | `outlierdummy()` | `outlier_dummy()` |
 | `pointLik()` | `point_lik()` |
 | `ro()` | `rolling_origin()` |
+| `aidCat()` | `aid_cat()` |
 
 ## References
 
