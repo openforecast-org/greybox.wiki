@@ -1,4 +1,51 @@
+<!--
+---
+title: ALM — Augmented Linear Model
+slug: ALM
+summary: Core regression estimator supporting 26 distributions and 7 loss functions: alm (R) / ALM (Python).
+status: stable
+applies_to: [r, python]
+related: [Home, stepwise, CALM, distributions, measures, diagnostics]
+---
+-->
+
 # ALM — Augmented Linear Model
+
+## Function signatures
+
+### R
+
+```r
+alm(formula, data, subset, na.action,
+    distribution=c(                   "dnorm","dlaplace","ds","dgnorm","dlogis","dt","dalaplace",
+                   "dlnorm","dllaplace","dls","dlgnorm","dbcnorm",
+                   "dinvgauss","dgamma","dexp","dfnorm","drectnorm",
+                   "dpois","dnbinom","dbinom","dgeom","dbeta","dlogitnorm",
+                   "plogis","pnorm"),
+    loss=c("likelihood","MSE","MAE","HAM","LASSO","RIDGE","ROLE","QUALE"),
+    occurrence=c("none","plogis","pnorm"),
+    scale=NULL, orders=c(0,0,0), parameters=NULL, fast=FALSE, ...)
+```
+
+### Python
+
+```python
+class ALM:
+    def __init__(
+        self,
+        distribution="dnorm",
+        loss="likelihood",
+        occurrence="none",
+        scale_formula=None,
+        orders=(0, 0, 0),
+        alpha=None, shape=None, lambda_bc=None, size=None, nu=None,
+        trim=0.0, lambda_l1=None, lambda_l2=None,
+        nlopt_kargs=None, verbose=0,
+    ): ...
+
+    def fit(self, X, y): ...
+    def predict(self, X=None, interval=None, level=0.95, side="both"): ...
+```
 
 ## Overview
 

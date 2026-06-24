@@ -1,4 +1,39 @@
+<!--
+---
+title: Rolling Origin — Cross-Validation for Time Series
+slug: rolling_origin
+summary: Rolling-origin cross-validation for time series evaluation: ro (R) / rolling_origin (Python).
+status: stable
+applies_to: [r, python]
+related: [Home, ALM, measures]
+---
+-->
+
 # Rolling Origin — Cross-Validation for Time Series
+
+## Function signatures
+
+### R
+
+```r
+ro(data, h=10, origins=10, call, value=NULL, step=1,
+   ci=FALSE, co=TRUE, silent=TRUE, parallel=FALSE, ...)
+```
+
+### Python
+
+```python
+def rolling_origin(
+    data: np.ndarray,
+    h: int = 10,
+    origins: int = 10,
+    step: int = 1,
+    ci: bool = False,
+    co: bool = True,
+    call: Callable | None = None,
+    silent: bool = True,
+) -> RollingOriginResult: ...
+```
 
 ## Overview
 

@@ -1,4 +1,48 @@
+<!--
+---
+title: stepwise — Forward Stepwise Variable Selection
+slug: stepwise
+summary: Forward stepwise variable selection by information criteria.
+status: stable
+applies_to: [r, python]
+related: [Home, ALM, CALM]
+---
+-->
+
 # stepwise — Forward Stepwise Variable Selection
+
+## Function signatures
+
+### R
+
+```r
+stepwise(data, ic=c("AICc","AIC","BIC","BICc"), silent=TRUE, df=NULL,
+         formula=NULL, subset=NULL,
+         method=c("pearson","kendall","spearman"),
+         distribution=c(                   "dnorm","dlaplace","ds","dgnorm","dlogis","dt","dalaplace",
+                   "dlnorm","dllaplace","dls","dlgnorm","dbcnorm",
+                   "dinvgauss","dgamma","dexp","dfnorm","drectnorm",
+                   "dpois","dnbinom","dbinom","dgeom","dbeta","dlogitnorm",
+                   "plogis","pnorm"),
+         occurrence=c("none","plogis","pnorm"), ...)
+```
+
+### Python
+
+```python
+def stepwise(
+    data: dict | DataFrame,
+    ic: Literal["AICc", "AIC", "BIC", "BICc"] = "AICc",
+    silent: bool = True,
+    df: int | None = None,
+    formula: str | None = None,
+    subset: Any | None = None,
+    method: Literal["pearson", "kendall", "spearman"] = "pearson",
+    distribution: str = "dnorm",
+    occurrence: Literal["none", "plogis", "pnorm"] = "none",
+    **kwargs,
+) -> ALM: ...
+```
 
 ## Overview
 
@@ -38,7 +82,7 @@ Both R and Python return the final fitted ALM model. In Python, two additional a
 | `ic_values` | dict[str, float] | IC value at each step, keyed by variable name (insertion order). The first key is always `"Intercept"`. |
 | `time_elapsed` | float | Seconds taken for the entire selection process |
 
-All standard ALM attributes and methods are available on the returned model (see [ALM](ALM)).
+All standard ALM attributes and methods are available on the returned model (see [[ALM]]).
 
 ## Examples
 

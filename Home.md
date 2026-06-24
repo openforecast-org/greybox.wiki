@@ -1,3 +1,14 @@
+<!--
+---
+title: greybox Wiki
+slug: Home
+summary: Wiki landing page: function index, R-Python parity matrix, and links to all topic pages.
+status: stable
+applies_to: [all]
+related: [Installation, ALM, EDA, measures, distributions]
+---
+-->
+
 # greybox — Toolbox for Model Building and Forecasting
 
 ## Overview
@@ -7,6 +18,15 @@
 The package exists in two implementations:
 - **R package** (CRAN) — the mature original, actively maintained
 - **Python package** (PyPI) — a port covering core functionality with a scikit-learn-compatible API
+
+## Navigation aids
+
+- [[Glossary]] — overloaded terms (`distribution` values vs `d*()` functions, `loss` vs `ic`, `lags` meanings, R `$` vs Python `.`).
+- [[Roadmap]] — what is R-only or not yet ported to Python.
+- [[R-Python-differences]] — numerical-parity status and intentional convention/interface differences.
+- [[Installation]] — installation instructions.
+- [[Resources]] — academic references and DOIs.
+- [llms.txt](https://raw.githubusercontent.com/wiki/config-i1/greybox/llms.txt) — machine-readable index of every wiki page.
 
 
 ## Installation
@@ -78,25 +98,32 @@ result = measures(actual, forecast, insample)
 
 | Page | Description |
 |------|-------------|
-| [ALM](ALM) | Augmented Linear Model — core estimator, 26 distributions, 7 loss functions |
-| [stepwise](stepwise) | Forward stepwise variable selection |
-| [CALM](CALM) | Combination of ALM (model averaging) |
-| [distributions](distributions) | Distribution families: d/p/q/r functions |
-| [measures](measures) | Forecast accuracy metrics (point, interval, quantile, half-moment) |
-| [manipulations](manipulations) | Variable transformations: xreg functions |
-| [association](association) | Measures of association: correlation, partial correlation, determination |
-| [rolling_origin](rolling_origin) | Rolling origin cross-validation for time series |
-| [diagnostics](diagnostics) | Outlier detection and model diagnostics |
-| [Smoothers](Smoothers) | Non-parametric smoothers: LOWESS and SuperSmoother |
-| [AID](AID) | Automatic Identification of Demand — six demand categories, stockout detection |
+| [[EDA]] | Exploratory data analysis — Seasonality/Trend/Irregular decomposition via `stick()` |
+| [[ALM]] | Augmented Linear Model — core estimator, 26 distributions, 7 loss functions |
+| [[stepwise]] | Forward stepwise variable selection |
+| [[CALM]] | Combination of ALM (model averaging) |
+| [[distributions]] | Distribution families: d/p/q/r functions |
+| [[measures]] | Forecast accuracy metrics (point, interval, quantile, half-moment) |
+| [[manipulations]] | Variable transformations: xreg functions |
+| [[association]] | Measures of association: correlation, partial correlation, determination |
+| [[rolling_origin]] | Rolling origin cross-validation for time series |
+| [[diagnostics]] | Outlier detection and model diagnostics |
+| [[Smoothers]] | Non-parametric smoothers: LOWESS and SuperSmoother |
+| [[AID]] | Automatic Identification of Demand — six demand categories, stockout detection |
 
 Python version also includes the standard dataset from the R stats package called `mtcars`, which is a pandas data frame. It can be imported in Python via:
 
 ```python
-import from greybox mtcars
+from greybox import mtcars
 ```
 
 ## R vs Python Implementation Comparison
+
+### Exploratory Data Analysis
+
+| Feature | R Function | Python Function | Status |
+|---------|-----------|-----------------|--------|
+| STI decomposition (Seasonality/Trend/Irregular) | `stick()` | `stick()` | Implemented |
 
 ### Model Fitting
 

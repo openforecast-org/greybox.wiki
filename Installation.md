@@ -1,3 +1,14 @@
+<!--
+---
+title: Installation
+slug: Installation
+summary: Install instructions for the R (CRAN) and Python (PyPI) greybox packages.
+status: stable
+applies_to: [all]
+related: [Home, ALM]
+---
+-->
+
 # Installation
 
 This page provides detailed instructions for installing the Greybox package in both R and Python.
@@ -220,7 +231,7 @@ pip install numpy scipy pandas nlopt
 
 ## Related Pages
 
-- [Home](Home) - Main documentation page
-- [ALM](ALM) - Advanced Linear Model documentation
-- [Stepwise](Stepwise) - Stepwise regression
-- [Distributions](Distributions) - Supported distributions
+- [[Home]] - Main documentation page
+- [[ALM]] - Advanced Linear Model documentation
+- [[stepwise]] - Stepwise regression
+- [[distributions]] - Supported distributions

@@ -1,4 +1,38 @@
+<!--
+---
+title: Association — Measures of Association
+slug: association
+summary: Correlation, partial correlation (pcor), multiple correlation (mcor) and determination.
+status: stable
+applies_to: [r, python]
+related: [Home, ALM, measures]
+---
+-->
+
 # Association — Measures of Association
+
+## Function signatures
+
+### R
+
+```r
+association(x, y=NULL, use=c("na.or.complete","complete.obs","everything","all.obs"),
+            method=c("auto","pearson","spearman","kendall","cramer"))
+pcor(x, y=NULL, use=c("na.or.complete","complete.obs","everything","all.obs"),
+     method=c("pearson","spearman","kendall"))
+mcor(x, y, use=c("na.or.complete","complete.obs","everything","all.obs"))
+determination(xreg, bruteforce=TRUE, ...)
+```
+
+### Python
+
+```python
+def association(x, y=None, method: str = "auto") -> dict: ...
+def pcor(x, y=None,
+         method: Literal["pearson", "spearman", "kendall"] = "pearson") -> dict: ...
+def mcor(x, y=None) -> float: ...
+def determination(xreg, bruteforce: bool = True) -> np.ndarray: ...
+```
 
 ## Overview
 

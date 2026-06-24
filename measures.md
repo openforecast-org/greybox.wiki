@@ -1,4 +1,35 @@
+<!--
+---
+title: Measures — Forecast Accuracy Metrics
+slug: measures
+summary: Point, interval, quantile and half-moment forecast error measures.
+status: stable
+applies_to: [r, python]
+related: [Home, ALM, rolling_origin, EDA]
+---
+-->
+
 # Measures — Forecast Accuracy Metrics
+
+## Function signatures
+
+### R
+
+```r
+measures(holdout, forecast, actual, digits=NULL, benchmark=c("naive","mean"))
+```
+
+### Python
+
+```python
+def measures(
+    holdout: np.ndarray,
+    forecast: np.ndarray,
+    actual: np.ndarray,
+    digits: int | None = None,
+    benchmark: Literal["naive", "mean"] = "naive",
+) -> dict: ...
+```
 
 ## Overview
 

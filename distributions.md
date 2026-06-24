@@ -1,3 +1,14 @@
+<!--
+---
+title: Distributions
+slug: distributions
+summary: Distribution families with d/p/q/r functions used by ALM.
+status: stable
+applies_to: [r, python]
+related: [Home, ALM, measures]
+---
+-->
+
 # Distributions
 
 ## Overview

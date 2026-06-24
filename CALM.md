@@ -1,4 +1,39 @@
+<!--
+---
+title: CALM — Combine Augmented Linear Models
+slug: CALM
+summary: Model averaging: combination of ALMs weighted by information criteria.
+status: stable
+applies_to: [r, python]
+related: [Home, ALM, stepwise]
+---
+-->
+
 # CALM — Combine Augmented Linear Models
+
+## Function signatures
+
+### R
+
+```r
+calm(data, ic=c("AICc","AIC","BIC","BICc"), bruteforce=FALSE, silent=TRUE,
+     formula=NULL, subset=NULL,
+     distribution=c("dnorm", ..., "plogis","pnorm"),
+     parallel=FALSE, ...)
+```
+
+### Python
+
+```python
+def CALM(
+    data: dict | DataFrame,
+    ic: Literal["AICc", "AIC", "BIC", "BICc"] = "AICc",
+    bruteforce: bool = False,
+    silent: bool = True,
+    distribution: str = "dnorm",
+    **kwargs,
+) -> CALMResult: ...
+```
 
 ## Overview
 

@@ -1,4 +1,40 @@
+<!--
+---
+title: Manipulations — Variable Transformation Functions
+slug: manipulations
+summary: xreg expansion, transformation, cross-products and temporal/outlier dummies.
+status: stable
+applies_to: [r, python]
+related: [Home, ALM, stepwise]
+---
+-->
+
 # Manipulations — Variable Transformation Functions
+
+## Function signatures
+
+### R
+
+```r
+xregExpander(xreg, lags=c(-frequency(xreg):frequency(xreg)),
+             silent=TRUE, gaps=c("auto","NAs","zero","naive","extrapolate"))
+xregTransformer(xreg, functions=c("log","exp","inv","sqrt","square"), silent=TRUE)
+xregMultiplier(xreg, silent=TRUE)
+temporaldummy(object, type=c("month","quarter","week","day",
+              "hour","halfhour","minute","second"), ...)
+```
+
+### Python
+
+```python
+def xreg_expander(
+    xreg, lags=None, silent: bool = True,
+    gaps: Literal["auto", "NAs", "zero", "naive", "extrapolate"] = "auto",
+) -> np.ndarray: ...
+def xreg_transformer(xreg, functions=None, silent: bool = True) -> np.ndarray: ...
+def xreg_multiplier(xreg, silent: bool = True) -> np.ndarray: ...
+def temporal_dummy(x, freq: int | None = None, h: int = 0) -> np.ndarray: ...
+```
 
 ## Overview
 

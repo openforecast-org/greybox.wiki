@@ -1,4 +1,33 @@
+<!--
+---
+title: Diagnostics — Outlier Detection
+slug: diagnostics
+summary: Outlier detection and dummy-variable construction via outlier_dummy().
+status: stable
+applies_to: [r, python]
+related: [Home, ALM, measures]
+---
+-->
+
 # Diagnostics — Outlier Detection
+
+## Function signatures
+
+### R
+
+```r
+outlierdummy(object, level=0.999, type=c("rstandard","rstudent"), ...)
+```
+
+### Python
+
+```python
+def outlier_dummy(
+    model,
+    level: float = 0.999,
+    type: Literal["rstandard", "rstudent"] = "rstandard",
+) -> OutlierResult: ...
+```
 
 ## Overview
 
