@@ -31,6 +31,11 @@ exists in Python but missing features compared to R.
 ## Exploratory data analysis
 
 - [EDA](https://github.com/config-i1/greybox/wiki/EDA) — `stick()` (R and Python). Stable. Seasonality/Trend/Irregular (STI) variance decomposition.
+- [Smoothers](https://github.com/config-i1/greybox/wiki/Smoothers) — `lowess()`, `supsmu()` (R and Python). Stable. Non-parametric scatterplot smoothers (Cleveland LOWESS, Friedman SuperSmoother).
+
+## Demand analysis
+
+- [AID](https://github.com/config-i1/greybox/wiki/AID) — `aid()`, `aidCat()` (R) / `aid()`, `aid_cat()` (Python). Stable. Automatic identification of demand type with stockout / new / obsolete detection.
 
 ## Evaluation and measures
 
@@ -45,4 +50,4 @@ exists in Python but missing features compared to R.
 
 ## R-only (Python port pending)
 
-- `sm()` (scale model), `coefbootstrap()`, `rmcb()`, `cramer()`, `aid()`, `graphmaker()`, `spread()`, `tableplot()`, `detectdst()`, `detectleap()`, `polyprod()`, `dsrboot()` — see the parity matrix on [Home](https://github.com/config-i1/greybox/wiki/Home).
+- `sm()` (scale model), `coefbootstrap()`, `rmcb()`, `cramer()`, `graphmaker()`, `spread()`, `tableplot()`, `detectdst()`, `detectleap()`, `polyprod()`, `dsrboot()` — see the parity matrix on [Home](https://github.com/config-i1/greybox/wiki/Home).

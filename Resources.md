@@ -72,6 +72,22 @@ collected here so individual pages can link rather than repeat them.
   analysis and review. *International Journal of Forecasting*, 16(4),
   pp.437-450. Background for [[rolling_origin]].
 
+## Smoothers ([[Smoothers]])
+
+- Cleveland, W.S. (1979). Robust Locally Weighted Regression and Smoothing
+  Scatterplots. *Journal of the American Statistical Association*, 74(368),
+  pp.829-836.
+  [doi:10.1080/01621459.1979.10481038](https://doi.org/10.1080/01621459.1979.10481038).
+- Friedman, J.H. (1984). *A Variable Span Smoother*. Technical Report 5
+  (SLAC-PUB-3477; STAN-LCS-005), Laboratory for Computational Statistics,
+  Stanford University. [OSTI 1447470](https://www.osti.gov/biblio/1447470).
+
+## Demand analysis ([[AID]])
+
+- Svetunkov, I. and Sroginis, A. (2025). Why do zeroes happen? A model-based
+  approach for demand classification. arXiv:2504.05894.
+  [doi:10.48550/arXiv.2504.05894](https://doi.org/10.48550/arXiv.2504.05894).
+
 ## Diagnostics
 
 - Cook, R.D. and Weisberg, S. (1982). *Residuals and Influence in Regression*.

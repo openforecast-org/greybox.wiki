@@ -41,12 +41,6 @@ features compared to R.
 |---|---|---|---|---|
 | Cramer's V | `cramer()` | — | R-only | Association for two categorical variables. See [[association]]. |
 
-## Demand analysis
-
-| Feature | R | Python | Status | Notes |
-|---|---|---|---|---|
-| Automatic demand identification | `aid()`, `aidCat()` | — | R-only | Classifies demand type and flags stockouts. |
-
 ## Visualisation
 
 | Feature | R | Python | Status | Notes |
@@ -69,7 +63,8 @@ features compared to R.
 Core functionality is available in both languages: [[ALM]], [[stepwise]],
 [[CALM]], [[distributions]], [[measures]], [[rolling_origin]], [[association]]
 (`pcor`/`mcor`/`determination`), [[diagnostics]] (`outlier_dummy`),
-[[manipulations]] (`xreg_*`, `temporal_dummy`), and [[EDA]] (`stick`). See the
+[[manipulations]] (`xreg_*`, `temporal_dummy`), [[EDA]] (`stick`),
+[[Smoothers]] (`lowess`/`supsmu`), and [[AID]] (`aid`/`aid_cat`). See the
 parity matrix on [[Home]].
 
 ## References

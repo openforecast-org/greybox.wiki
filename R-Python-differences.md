@@ -28,7 +28,7 @@ agreement to a numerical tolerance:
 | `tests/test_alm_distributions_compare.py` | ALM across the supported distributions. |
 | `tests/test_diagnostics_compare.py` | `outlier_dummy()` vs `outlierdummy()`. |
 | `tests/test_pointlik_compare.py` | Point-wise likelihood. |
-| `tests/test_aid_compare.py` | Demand identification (R-only function, reference checks). |
+| `tests/test_aid_compare.py` | Demand identification (`aid()` / `aid_cat()`) vs R. See [[AID]]. |
 
 These require `rpy2` and the R greybox package installed; they are skipped
 otherwise.
@@ -43,10 +43,14 @@ otherwise.
 | Outlier dummies | `outlierdummy()` | `outlier_dummy()` | Same ids and bounds. |
 | Point likelihood | `pointLik()` | `point_lik()` | |
 | STI strengths | `stick()$strength` | `stick().strength` | Bit-identical to 6 d.p. on `AirPassengers` (seasonal `0.1061`, trend `0.8613`, irregular `0.0326`). See [[EDA]]. |
+| Smoothers | `lowess()`, `supsmu()` | `lowess()`, `supsmu()` | Match R to ~`1e-15` (the Python smoothers are pybind11 ports of R's C/FORTRAN). See [[Smoothers]]. |
+| Demand type | `aid()$name`, `$type` | `aid().name`, `.type` | Categorical decisions (type, stockout `start`/`end`, `new`/`obsolete`) match exactly. See [[AID]]. |
 
 Small last-digit differences can arise from optimiser tolerances (both use
 gradient-free optimisers but different implementations) and BLAS rounding;
-they are within the test tolerances.
+they are within the test tolerances. The `aid()` **information-criterion
+values** agree only to about `1e-3` (Python `nlopt` vs R `nloptr`), but the
+resulting categorical classifications are identical.
 
 ## Intentional convention differences
 

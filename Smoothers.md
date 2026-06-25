@@ -1,4 +1,32 @@
+<!--
+---
+title: Smoothers — LOWESS and SuperSmoother
+slug: Smoothers
+summary: Non-parametric scatterplot smoothers lowess() (Cleveland) and supsmu() (Friedman), matching R's stats to machine precision.
+status: stable
+applies_to: [r, python]
+related: [AID, EDA, Home]
+---
+-->
+
 # Smoothers — LOWESS and SuperSmoother
+
+## Function signatures
+
+### R
+
+```r
+# Both smoothers are part of base R (the stats package)
+lowess(x, y = NULL, f = 2/3, iter = 3, delta = 0.01 * diff(range(x)))
+supsmu(x, y, wt, span = "cv", periodic = FALSE, bass = 0, trace = FALSE)
+```
+
+### Python
+
+```python
+def lowess(x, y=None, f=2/3, iter=3, delta=None): ...          # returns {"x", "y"}
+def supsmu(x, y, wt=None, span="cv", periodic=False, bass=0.0): ...  # returns {"x", "y"}
+```
 
 ## Overview
 
@@ -7,7 +35,7 @@
 - **`lowess()`** — Cleveland's locally-weighted scatterplot smoother (1979). Robust to outliers via iterative reweighting.
 - **`supsmu()`** — Friedman's variable-span SuperSmoother (1984). Picks the bandwidth locally via cross-validated residuals.
 
-In R both are part of base `stats`; in Python they are implemented as native pybind11 extensions inside `greybox` and reproduce R outputs to ~1e-15 (machine precision). They are also used internally by [AID](AID): LOWESS smooths the inter-demand intervals for stockout detection and SuperSmoother builds the demand-size regressor.
+In R both are part of base `stats`; in Python they are implemented as native pybind11 extensions inside `greybox` and reproduce R outputs to ~1e-15 (machine precision). They are also used internally by [[AID]]: LOWESS smooths the inter-demand intervals for stockout detection and SuperSmoother builds the demand-size regressor.
 
 
 ## lowess — Cleveland's LOWESS

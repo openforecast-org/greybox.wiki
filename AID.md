@@ -1,4 +1,39 @@
+<!--
+---
+title: AID — Automatic Identification of Demand
+slug: AID
+summary: Classifies a demand series into six demand categories and flags stockouts / new / obsolete products via aid() and aid_cat().
+status: stable
+applies_to: [r, python]
+related: [Smoothers, ALM, distributions, Home]
+---
+-->
+
 # AID — Automatic Identification of Demand
+
+## Function signatures
+
+### R
+
+```r
+aid(y, ic = c("AICc","AIC","BICc","BIC"), level = 0.99,
+    loss = "likelihood", ...)
+aidCat(data, ...)
+```
+
+### Python
+
+```python
+def aid(
+    y,
+    ic: str = "AICc",
+    level: float = 0.99,
+    loss: str = "likelihood",
+    **alm_kwargs,
+) -> AidResult: ...
+
+def aid_cat(data, **aid_kwargs) -> AidCatResult: ...
+```
 
 ## Overview
 
@@ -9,14 +44,14 @@ Two entry points are provided in both implementations:
 - **`aid()`** — Run AID on a single time series.
 - R **`aidCat()`** / Python **`aid_cat()`** — Apply AID to a collection of series (matrix columns, data frame, or dict) and return a 2×3 category table plus anomaly counts.
 
-The procedure is described in Svetunkov & Sroginis (2025); see [References](#references).
+The procedure is described in Svetunkov & Sroginis (2025); see [[#references]].
 
 
 ## Algorithm
 
-1. **Stockout detection** — Build the vector of inter-demand intervals (gaps between non-zero observations). Smooth it with [LOWESS](Smoothers). Fit a Geometric ALM (`distribution="dgeom"`). Compute the cumulative likelihood at each interval; values above the confidence `level` are flagged as stockouts. Leading and trailing zero runs are interpreted as a *new product* and an *obsolete product* respectively; the geometric model is refit on the trimmed data when either flag is set.
+1. **Stockout detection** — Build the vector of inter-demand intervals (gaps between non-zero observations). Smooth it with [[LOWESS|Smoothers]]. Fit a Geometric ALM (`distribution="dgeom"`). Compute the cumulative likelihood at each interval; values above the confidence `level` are flagged as stockouts. Leading and trailing zero runs are interpreted as a *new product* and an *obsolete product* respectively; the geometric model is refit on the trimmed data when either flag is set.
 
-2. **Demand-type classification** — Drop the stockout periods and the leading/trailing zero runs. Build a smoothed regressor via [SuperSmoother](Smoothers). Fit up to four candidate ALMs:
+2. **Demand-type classification** — Drop the stockout periods and the leading/trailing zero runs. Build a smoothed regressor via [[SuperSmoother|Smoothers]]. Fit up to four candidate ALMs:
 
    | Slot | Distribution | Mixture | Demand category |
    |------|--------------|---------|-----------------|
@@ -219,7 +254,7 @@ ax = res.plot()        # matplotlib Axes
 - Mirrors the R algorithm one-to-one; categorical decisions (`name`, `type`, `new`, `obsolete`, `stockouts$start`/`$end`) match R exactly on the same input.
 - Numerical IC values agree with R to about `1e-3` because Python uses `nlopt` while R uses `nloptr`; the two optimisers converge to nearly-but-not-quite-identical optima.
 - Stockout positions in `stockouts.start` / `stockouts.end` are reported as 1-based indices to match R; the `dummy`, `new`, and `obsolete` arrays are positional (binary) vectors of length `n` and behave identically in both languages.
-- The internal smoothing steps use [LOWESS and SuperSmoother](Smoothers), which match R to machine precision.
+- The internal smoothing steps use [[LOWESS and SuperSmoother|Smoothers]], which match R to machine precision.
 
 
 ## References
