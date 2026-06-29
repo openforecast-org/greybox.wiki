@@ -32,7 +32,6 @@ features compared to R.
 
 | Feature | R | Python | Status | Notes |
 |---|---|---|---|---|
-| Regression Model Confidence Bounds test | `rmcb()` | — | R-only | Nemenyi/MCB-style comparison of methods. |
 | Point information criteria | `pAIC()`, `pAICc()`, `pBIC()`, `pBICc()` | `point_lik()` | partial | Point-wise likelihood is in Python; the per-observation IC wrappers are not. |
 
 ## Association
@@ -64,8 +63,8 @@ Core functionality is available in both languages: [[ALM]], [[stepwise]],
 [[CALM]], [[distributions]], [[measures]], [[rolling_origin]], [[association]]
 (`pcor`/`mcor`/`determination`), [[diagnostics]] (`outlier_dummy`),
 [[manipulations]] (`xreg_*`, `temporal_dummy`), [[EDA]] (`stick`),
-[[Smoothers]] (`lowess`/`supsmu`), and [[AID]] (`aid`/`aid_cat`). See the
-parity matrix on [[Home]].
+[[Smoothers]] (`lowess`/`supsmu`), [[AID]] (`aid`/`aid_cat`), and [[RMCB]]
+(`rmcb`). See the parity matrix on [[Home]].
 
 ## References
 

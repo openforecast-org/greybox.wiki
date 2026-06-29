@@ -29,6 +29,7 @@ agreement to a numerical tolerance:
 | `tests/test_diagnostics_compare.py` | `outlier_dummy()` vs `outlierdummy()`. |
 | `tests/test_pointlik_compare.py` | Point-wise likelihood. |
 | `tests/test_aid_compare.py` | Demand identification (`aid()` / `aid_cat()`) vs R. See [[AID]]. |
+| `tests/test_rmcb.py` + `TestRMCBvsR` | `rmcb()` vs R (`tukey`, `dnorm`). See [[RMCB]]. |
 
 These require `rpy2` and the R greybox package installed; they are skipped
 otherwise.
@@ -45,6 +46,7 @@ otherwise.
 | STI strengths | `stick()$strength` | `stick().strength` | Bit-identical to 6 d.p. on `AirPassengers` (seasonal `0.1061`, trend `0.8613`, irregular `0.0326`). See [[EDA]]. |
 | Smoothers | `lowess()`, `supsmu()` | `lowess()`, `supsmu()` | Match R to ~`1e-15` (the Python smoothers are pybind11 ports of R's C/FORTRAN). See [[Smoothers]]. |
 | Demand type | `aid()$name`, `$type` | `aid().name`, `.type` | Categorical decisions (type, stockout `start`/`end`, `new`/`obsolete`) match exactly. See [[AID]]. |
+| RMCB ranks/intervals | `rmcb()$mean`, `$interval`, `$p.value` | `rmcb().mean`, `.interval`, `.p_value` | `tukey`/`dnorm`/`dlnorm` match to ~`1e-8`. The general `alm()` branch matches means and p-value, but interval **widths** can differ (R bootstraps the vcov when the Hessian is inaccurate; Python uses the Hessian-based `vcov`). See [[RMCB]]. |
 
 Small last-digit differences can arise from optimiser tolerances (both use
 gradient-free optimisers but different implementations) and BLAS rounding;
@@ -71,6 +73,7 @@ language idiom or a correction made during the port.
 | Naming case | `camelCase` functions (`alm`, `xregExpander`) | `snake_case` functions / `PascalCase` classes (`ALM`, `xreg_expander`). Full map on [[Home]]. |
 | Result access | R lists with `$` (`m$coefficients`) | objects with attributes (`m.coef`) |
 | `stick` seasonal lags | `lags` defaults to `frequency(y)` | `lags` is **required** (Python arrays carry no frequency); raises `ValueError` if omitted. See [[EDA]]. |
+| `rmcb` plotting | `rmcb()` draws the plot as a side effect unless `outplot="none"` | `rmcb()` never auto-plots; it returns an `RMCBResult` and you call `result.plot(...)`. See [[RMCB]]. |
 | Time series input | `ts` objects carry frequency/start | plain `numpy` arrays / `pandas` Series; periodicity is passed explicitly. |
 
 ## Not in Python yet

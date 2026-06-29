@@ -30,7 +30,7 @@ exists in Python but missing features compared to R.
 
 ## Exploratory data analysis
 
-- [EDA](https://github.com/config-i1/greybox/wiki/EDA) — `stick()` (R and Python). Stable. Seasonality/Trend/Irregular (STI) variance decomposition.
+- [EDA](https://github.com/config-i1/greybox/wiki/EDA) — `stick()` (R and Python). Stable. Seasonality/Trend/Irregular (STI) variance decomposition: an ANOVA of the series on seasonal and trend factors reports the share of total variation explained by each component (the shares sum to one).
 - [Smoothers](https://github.com/config-i1/greybox/wiki/Smoothers) — `lowess()`, `supsmu()` (R and Python). Stable. Non-parametric scatterplot smoothers (Cleveland LOWESS, Friedman SuperSmoother).
 
 ## Demand analysis
@@ -41,6 +41,7 @@ exists in Python but missing features compared to R.
 
 - [measures](https://github.com/config-i1/greybox/wiki/measures) — `measures()`, `ME()`/`MAE()`/`MSE()`/… (R) / `measures()`, `me()`/`mae()`/`mse()`/… (Python). Stable. Point, interval, quantile and half-moment error measures.
 - [rolling_origin](https://github.com/config-i1/greybox/wiki/rolling_origin) — `ro()` / `rolling_origin()`. Stable. Rolling-origin cross-validation.
+- [RMCB](https://github.com/config-i1/greybox/wiki/RMCB) — `rmcb()` (R and Python). Stable. Regression-based Nemenyi/MCB test for comparing forecasting methods: ranks the data, fits a dummy regression, and groups statistically indistinguishable methods (`distribution="tukey"` reproduces the Nemenyi test).
 - [association](https://github.com/config-i1/greybox/wiki/association) — `association()`, `pcor()`, `mcor()`, `determination()`. Stable. Measures of association.
 - [diagnostics](https://github.com/config-i1/greybox/wiki/diagnostics) — `outlierdummy()` / `outlier_dummy()`. Stable. Outlier detection and dummy construction.
 
@@ -50,4 +51,4 @@ exists in Python but missing features compared to R.
 
 ## R-only (Python port pending)
 
-- `sm()` (scale model), `coefbootstrap()`, `rmcb()`, `cramer()`, `graphmaker()`, `spread()`, `tableplot()`, `detectdst()`, `detectleap()`, `polyprod()`, `dsrboot()` — see the parity matrix on [Home](https://github.com/config-i1/greybox/wiki/Home).
+- `sm()` (scale model), `coefbootstrap()`, `cramer()`, `graphmaker()`, `spread()`, `tableplot()`, `detectdst()`, `detectleap()`, `polyprod()`, `dsrboot()` — see the parity matrix on [Home](https://github.com/config-i1/greybox/wiki/Home).

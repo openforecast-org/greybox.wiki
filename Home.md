@@ -110,6 +110,7 @@ result = measures(actual, forecast, insample)
 | [[diagnostics]] | Outlier detection and model diagnostics |
 | [[Smoothers]] | Non-parametric smoothers: LOWESS and SuperSmoother |
 | [[AID]] | Automatic Identification of Demand — six demand categories, stockout detection |
+| [[RMCB]] | Regression for Multiple Comparison with the Best — Nemenyi/MCB test for comparing forecasting methods |
 
 Python version also includes the standard dataset from the R stats package called `mtcars`, which is a pandas data frame. It can be imported in Python via:
 
@@ -151,7 +152,7 @@ from greybox import mtcars
 | Feature | R Function | Python Function | Status |
 |---------|-----------|-----------------|--------|
 | Rolling origin | `ro()` | `rolling_origin()` | Implemented |
-| RMCB test | `rmcb()` | — | R only |
+| RMCB test | `rmcb()` | `rmcb()` | Implemented |
 | Point measures (16) | `ME()`, `MAE()`, `MSE()`, etc. | `me()`, `mae()`, `mse()`, etc. | Implemented |
 | Interval measures | `MIS()`, `sMIS()` | `mis()`, `smis()` | Implemented |
 | Half-moment measures | `hm()`, `ham()`, `asymmetry()`, etc. | `hm()`, `ham()`, `asymmetry()`, etc. | Implemented |
