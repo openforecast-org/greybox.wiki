@@ -49,23 +49,26 @@ RMCBResult.plot(self, outplot="mcb", select=None, ax=None, **kwargs)
 When several forecasting methods are evaluated on the same set of time series,
 a natural question is *which method is best, and which others are
 statistically indistinguishable from it?* RMCB — **R**egression for
-**M**ultiple **C**omparison with the **B**est — answers this. It is a
-regression-based version of the **Nemenyi / MCB (Multiple Comparison with the
-Best)** test (Demsar, 2006).
+**M**ultiple **C**omparison with the **B**est — answers this (Demsar, 2006).
 
 The input `data` has the **methods in columns** and the **series (or
 observations) in rows** — typically a matrix of an error measure (e.g. one of
-the [[measures]]) computed for every method on every series. RMCB ranks the
-data **within each row**, then fits a dummy-variable regression on the ranks:
+the [[measures]]) computed for every method on every series. In all cases each
+method ends up with a **mean value** and a **confidence interval**; methods
+whose intervals overlap are statistically indistinguishable and are collected
+into **groups** (used by the `"lines"` plot and the `groups`/`methods`/`vlines`
+fields).
 
-```
-y = b' X + e
-```
+The `distribution` argument selects one of two families of comparison:
 
-where `y` is the vector of ranks, `X` is the matrix of dummy variables (one per
-method) and `b` holds the mean rank of each method. Because the data is ranked,
-the test compares the **medians** of the methods. With the default
-`distribution="tukey"` the result is exactly the classical **Nemenyi test**.
+- **[Nemenyi / MCB](#nemenyi--mcb-default-distributiontukey)** — the default
+  (`distribution="tukey"`): the classical rank-based test. The inference comes
+  from the Studentised-range statistic and the Friedman test, **not** from a
+  regression.
+- **[Regression for MCB](#regression-for-mcb-other-distributions)** —
+  (`distribution="dnorm"`, `"dlnorm"`, or any other): a regression-based
+  generalisation that fits a dummy-variable model and takes the standard errors
+  and the significance test **from that fitted model**.
 
 ## Import
 
@@ -79,35 +82,60 @@ library(greybox)
 from greybox import rmcb
 ```
 
-## How it works
+## Nemenyi / MCB (default, `distribution="tukey"`)
 
-1. Each **row** of `data` is ranked (`distribution` `"tukey"`/`"dnorm"`); ties
-   are handled by `ties.method`/`ties_method`.
-2. A treatment-coded dummy design is built: an intercept plus one dummy per
-   method beyond the first. The regression coefficients give the **mean rank**
-   of each method.
-3. A **critical distance** (half the interval width) is derived from the chosen
-   `distribution` (see below). Each method gets a confidence interval
-   `mean ± critical distance`.
-4. Methods whose intervals **overlap** are statistically indistinguishable and
-   are collected into **groups** (used by the `"lines"` plot).
+With the default `distribution="tukey"`, `rmcb()` reproduces the classical
+**Nemenyi test** exactly. It is **not** a regression-based comparison:
 
-## The `distribution` parameter
+1. The data is ranked **within each row** (`ties.method`/`ties_method` controls
+   ties).
+2. Each method's statistic is its **mean rank** across the series.
+3. The **critical distance** — the half-width shared by every interval — is the
+   **Studentised-range** statistic:
+   `qtukey(level, k, Inf) · sqrt(k(k+1) / (12·n)) / 2`,
+   where `k` is the number of methods and `n` the number of series.
+4. The overall significance (*is any method different from the others?*) is the
+   **Friedman test** p-value.
 
-The default reproduces the Nemenyi test; the alternatives fit a regression and
-take the standard errors from it.
+So the confidence intervals and the p-value come purely from the classical
+Nemenyi / Friedman machinery; **no regression standard errors are used**.
+(Internally the mean ranks happen to be computed as the coefficients of a dummy
+regression on the ranks — they equal the column means of the ranks — but that
+regression's standard errors and F-test play no part in the default result.)
 
-| `distribution` | Data used | Critical distance | Significance p-value |
-|---|---|---|---|
-| `"tukey"` (default) | ranks | Studentised range: `qtukey(level, k, Inf) · sqrt(k(k+1) / (12·n)) / 2` | Friedman test → **identical to the Nemenyi test** |
-| `"dnorm"` | ranks | `qt((1+level)/2, df) · SE` from an OLS regression | regression **F-test** |
-| `"dlnorm"` | raw data | `qt · SE` on `log(data)`; coefficients/intervals exponentiated | chi-squared test (log-likelihood ratio) |
-| any other (e.g. `"dlaplace"`, `"ds"`, …) | raw data | `qt · SE` from `alm()`/`ALM()` fitted with that distribution | chi-squared test |
+## Regression for MCB (other distributions)
 
-Here `k` is the number of methods and `n` the number of series. On large
-datasets `"dnorm"` behaves much like the default `"tukey"`. Any distribution
-other than the three above fits an [[ALM]] on the **original** data (comparing
-the *locations* of the methods rather than their ranks).
+For any non-default `distribution`, `rmcb()` lives up to its name: it fits a
+**dummy-variable regression** and derives the whole comparison from that fitted
+model:
+
+```
+y = b' X + e
+```
+
+`X` is treatment-coded with one dummy per method (the intercept is the first
+method), so the coefficients `b` give each method's **location**. The interval
+half-width is taken from the model's standard errors,
+`qt((1+level)/2, df) · SE`, and the significance is a regression-based test:
+
+- **`"dnorm"`** — ranks the data, then fits an OLS regression on the ranks;
+  p-value from the regression **F-test**. On large datasets this is close to the
+  default Nemenyi test.
+- **`"dlnorm"`** — fits OLS on `log(data)` (raw, positive data); the
+  coefficients and intervals are **exponentiated**; chi-squared
+  (log-likelihood-ratio) p-value.
+- **any other** (e.g. `"dlaplace"`, `"ds"`, …) — fits an [[ALM]] with that
+  distribution on the **raw** data, comparing the methods' *locations*;
+  chi-squared p-value.
+
+### Summary of the variants
+
+| `distribution` | Approach | Data used | Critical distance | Significance p-value |
+|---|---|---|---|---|
+| `"tukey"` (default) | Nemenyi / MCB | ranks | Studentised range: `qtukey(level, k, Inf) · sqrt(k(k+1) / (12·n)) / 2` | Friedman test → **classical Nemenyi test** |
+| `"dnorm"` | Regression for MCB | ranks | `qt((1+level)/2, df) · SE` from an OLS regression | regression **F-test** |
+| `"dlnorm"` | Regression for MCB | raw data | `qt · SE` on `log(data)`; coefficients/intervals exponentiated | chi-squared test (log-likelihood ratio) |
+| any other (e.g. `"dlaplace"`, `"ds"`, …) | Regression for MCB | raw data | `qt · SE` from `alm()`/`ALM()` fitted with that distribution | chi-squared test |
 
 ## `rmcb` — parameters
 
