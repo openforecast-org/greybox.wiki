@@ -26,7 +26,7 @@ The package exists in two implementations:
 - [[R-Python-differences]] — numerical-parity status and intentional convention/interface differences.
 - [[Installation]] — installation instructions.
 - [[Resources]] — academic references and DOIs.
-- [llms.txt](https://raw.githubusercontent.com/wiki/config-i1/greybox/llms.txt) — machine-readable index of every wiki page.
+- [llms.txt](https://raw.githubusercontent.com/wiki/openforecast-org/greybox/llms.txt) — machine-readable index of every wiki page.
 
 
 ## Installation

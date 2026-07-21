@@ -98,4 +98,4 @@ collected here so individual pages can link rather than repeat them.
 - Svetunkov, I. greybox: Toolbox for Model Building and Forecasting. R package.
   [https://cran.r-project.org/package=greybox](https://cran.r-project.org/package=greybox)
 - greybox (Python). [https://pypi.org/project/greybox/](https://pypi.org/project/greybox/)
-- Source repository: [https://github.com/config-i1/greybox](https://github.com/config-i1/greybox)
+- Source repository: [https://github.com/openforecast-org/greybox](https://github.com/openforecast-org/greybox)

@@ -37,7 +37,7 @@ To install the latest development version from GitHub:
 
 ```r
 # Install from GitHub
-remotes::install_github("config-i1/greybox")
+remotes::install_github("openforecast-org/greybox")
 ```
 
 ### R Requirements
@@ -103,7 +103,7 @@ install.packages(c("generics", "pracma", "nloptr", "statmod", "zoo", "texreg", "
 ```
 3. Try installing from GitHub:
 ```r
-remotes::install_github("config-i1/greybox")
+remotes::install_github("openforecast-org/greybox")
 ```
 
 ---
@@ -123,13 +123,13 @@ pip install greybox
 To install the latest development version from GitHub:
 
 ```bash
-pip install greybox @ git+https://github.com/config-i1/greybox.git#subdirectory=python
+pip install greybox @ git+https://github.com/openforecast-org/greybox.git#subdirectory=python
 ```
 
 Or clone and install in editable mode:
 
 ```bash
-git clone https://github.com/config-i1/greybox.git
+git clone https://github.com/openforecast-org/greybox.git
 cd greybox/python
 pip install -e .
 ```
