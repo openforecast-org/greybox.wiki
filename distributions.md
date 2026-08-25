@@ -59,8 +59,44 @@ These use log-link: `mu = exp(X @ beta)`, so coefficients are initialized from `
 | Code | Full Name | Extra Parameter | Use Case |
 |------|-----------|-----------------|----------|
 | `dinvgauss` | Inverse Gaussian | — | Positive, right-skewed (e.g. waiting times) |
-| `dgamma` | Gamma | — | Positive, right-skewed (e.g. insurance claims) |
+| `dgamma` | Gamma | — | Positive, right-skewed (e.g. insurance claims). See [[#numerical-accuracy-of-dgamma]] |
 | `dexp` | Exponential | — | Time between events, memoryless |
+
+## Numerical accuracy of `dgamma`
+
+`dgamma()` computes its log-density with Loader's saddle-point form, exactly as
+R's `stats::dgamma` does, in a native extension (`greybox._native_dgamma`).
+
+The obvious formula,
+
+```
+log f(x) = (a-1)*log(x) - x/s - lgamma(a) - a*log(s)
+```
+
+subtracts terms that nearly cancel once the shape `a` grows, and loses accuracy
+in proportion. Measured against R:
+
+| shape | saddle-point (greybox) | direct expression |
+|-------|------------------------|-------------------|
+| 0.3 | 3.2e-15 | 3.1e-15 |
+| 143 | 2.1e-15 | 8.4e-14 |
+| 10000 | 1.9e-15 | 1.1e-11 |
+
+Small shapes were never affected. The difference matters where a fitting
+routine compares likelihoods that are close together: in `smooth` it was enough
+to stop an ADAM optimiser just short of a boundary that R reached, costing
+0.024 of log-likelihood.
+
+The extension is also faster than the SciPy path on the short arrays a
+forecasting cost function evaluates — about 2.7us against 51.7us at 36
+observations, since it avoids the per-call overhead — and both `shape` and
+`scale` may vary per observation.
+
+R's boundary conventions are reproduced: `+Inf` at `q = 0` when `shape < 1`,
+`-log(scale)` at `shape == 1`, `-Inf` above; `-Inf` outside the support and for
+non-finite `q`; `NaN` for an invalid parameter. Without the compiled extension
+the SciPy path is used instead, so a source checkout without a compiler still
+works.
 
 ### Discrete (log-link)
 

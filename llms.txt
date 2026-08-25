@@ -26,7 +26,7 @@ exists in Python but missing features compared to R.
 - [ALM](https://github.com/openforecast-org/greybox/wiki/ALM) — `alm()` (R) / `ALM` (Python). Stable. Augmented Linear Model: 26 distributions, 7 loss functions.
 - [CALM](https://github.com/openforecast-org/greybox/wiki/CALM) — `calm()` / `CALM`. Stable. Combination of ALMs (model averaging by information criteria).
 - [stepwise](https://github.com/openforecast-org/greybox/wiki/stepwise) — `stepwise()` / `stepwise`. Stable. Forward stepwise variable selection.
-- [distributions](https://github.com/openforecast-org/greybox/wiki/distributions) — `d/p/q/r` functions. Stable. Distribution families used by ALM.
+- [distributions](https://github.com/openforecast-org/greybox/wiki/distributions) — `d/p/q/r` functions. Stable. Distribution families used by ALM; `dgamma` uses R's saddle-point algorithm in a native extension for accuracy at large shape.
 
 ## Exploratory data analysis
 

@@ -45,6 +45,7 @@ otherwise.
 | Point likelihood | `pointLik()` | `point_lik()` | |
 | STI strengths | `stick()$strength` | `stick().strength` | Bit-identical to 6 d.p. on `AirPassengers` (seasonal `0.1061`, trend `0.8613`, irregular `0.0326`). See [[EDA]]. |
 | Smoothers | `lowess()`, `supsmu()` | `lowess()`, `supsmu()` | Match R to ~`1e-15` (the Python smoothers are pybind11 ports of R's C/FORTRAN). See [[Smoothers]]. |
+| `dgamma` log-density | `dgamma(log=TRUE)` | `dgamma(log=True)` | Matches R to ~`2e-15` at any shape. Python uses Loader's saddle-point form in a native extension, as R does, rather than the direct expression SciPy evaluates — that loses `1.1e-11` at a shape of 10000. See [[distributions#numerical-accuracy-of-dgamma]]. |
 | Demand type | `aid()$name`, `$type` | `aid().name`, `.type` | Categorical decisions (type, stockout `start`/`end`, `new`/`obsolete`) match exactly. See [[AID]]. |
 | RMCB ranks/intervals | `rmcb()$mean`, `$interval`, `$p.value` | `rmcb().mean`, `.interval`, `.p_value` | `tukey`/`dnorm`/`dlnorm` match to ~`1e-8`. The general `alm()` branch matches means and p-value, but interval **widths** can differ (R bootstraps the vcov when the Hessian is inaccurate; Python uses the Hessian-based `vcov`). See [[RMCB]]. |
 
