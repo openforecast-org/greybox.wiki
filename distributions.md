@@ -98,6 +98,29 @@ non-finite `q`; `NaN` for an invalid parameter. Without the compiled extension
 the SciPy path is used instead, so a source checkout without a compiler still
 works.
 
+## Numerical accuracy of `dnorm` and `dlnorm`
+
+Both follow R's nmath term for term rather than deferring to `scipy.stats`.
+Three things differed, none of them large on its own:
+
+| | SciPy | R (and now greybox) |
+|---|---|---|
+| the constant | `log(sqrt(2*pi))` computed at import, 1 ULP low | the correctly-rounded literal `0.9189385332046727418` |
+| large `\|z\|` | one expression throughout | divides by `sigma` first, then splits `z = z1 + z2` with `\|z2\| <= 2^-16` so `z1*z1` is exact |
+| `dlnorm` | `lognorm(s=sdlog, scale=exp(meanlog))` | works from `log(q)` directly, and takes one `log(q*sdlog)` |
+
+A few ULPs per observation is invisible in a single density, but a
+log-likelihood sums it over the whole series. In `smooth` this showed up as an
+ADAM fit on M3 series M230 differing from R in the 13th digit, with 48 of its
+309 terms one ULP out.
+
+Both are now bit-identical to R across 576 checked cases, degenerate arguments
+included: a zero `scale` is a point mass at `loc`, a negative one gives `NaN`,
+and `dlnorm` is zero on `q <= 0`.
+
+`pointlik`, `dbcnorm` and `drectnorm` still use SciPy's normal internally, so
+they carry the 1-ULP constant.
+
 ### Discrete (log-link)
 
 Count data distributions using log-link: `mu = exp(X @ beta)`.
