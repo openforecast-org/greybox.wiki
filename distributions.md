@@ -121,6 +121,29 @@ and `dlnorm` is zero on `q <= 0`.
 `pointlik`, `dbcnorm` and `drectnorm` still use SciPy's normal internally, so
 they carry the 1-ULP constant.
 
+## Numerical accuracy of `lowess`
+
+`lowess()` reproduces R's `stats::lowess` bit for bit. R's `lowest()` computes
+the weighted spread of the x values as
+
+```c
+c += w[j]*fsquare(x[j]-a);      /* w * (d*d) */
+```
+
+Grouping that as `(w*d)*d` — the obvious transcription — rounds differently,
+because IEEE multiplication is not associative. On the first pass the two
+differ by one ULP on a handful of points; but each robustness iteration
+recomputes the weights from the previous pass's residuals, so the error
+compounds. On a 48-point series the third pass was out by 21 ULPs on 42 of the
+48 fitted values.
+
+This matters beyond `lowess` itself: `smooth`'s `msdecompose` takes the initial
+level and trend of every ADAM model from a smoothed series, so a ULP here
+becomes a different starting seed and a different backcast.
+
+Checked against R over 900 (series, span) combinations from the M1, M3 and
+Tourism competition data — all 900 agree exactly.
+
 ### Discrete (log-link)
 
 Count data distributions using log-link: `mu = exp(X @ beta)`.
