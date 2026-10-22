@@ -2,7 +2,7 @@
 ---
 title: Rolling Origin — Cross-Validation for Time Series
 slug: rolling_origin
-summary: Rolling-origin cross-validation for time series evaluation: ro (R) / rolling_origin (Python).
+summary: Rolling-origin evaluation of any forecasting function, with expanding or sliding windows and constant or decreasing holdout: ro (R) / rolling_origin (Python).
 status: stable
 applies_to: [r, python]
 related: [Home, ALM, measures]
@@ -10,6 +10,8 @@ related: [Home, ALM, measures]
 -->
 
 # Rolling Origin — Cross-Validation for Time Series
+
+Rolling origin evaluation (time series cross-validation) produces forecasts from several consecutive origins, each time moving the end of the training sample forward and forecasting `h` steps ahead. R's `ro()` takes the forecasting call as a string; Python's `rolling_origin()` takes a function.
 
 ## Function signatures
 
@@ -32,249 +34,240 @@ def rolling_origin(
     co: bool = True,
     call: Callable | None = None,
     silent: bool = True,
+    # deprecated
+    model_fn: Callable | None = None,
+    predict_fn: Callable | None = None,
 ) -> RollingOriginResult: ...
-```
-
-## Overview
-
-Rolling origin evaluation (also known as time series cross-validation) produces forecasts from multiple time origins, each time expanding (or sliding) the training window and forecasting `h` steps ahead. This is the standard approach for evaluating forecast accuracy on time series data where random train/test splits are not appropriate.
-
-## Import
-
-```r
-# R — function is in the greybox namespace
-library(greybox)
-```
-
-```python
-# Python
-from greybox import rolling_origin, RollingOriginResult
 ```
 
 ## Algorithm
 
-Given a series of length `n`, the initial in-sample window size is:
+For a series of length `n`, the first in-sample window has
 
 ```
 obs_in_sample = n - (origins * step + (h - step) * co)
 ```
 
-where `co` is `1` (constant holdout) or `0` (decreasing holdout). This matches R's `ro()` formula exactly.
+observations, with `co` = 1 for a constant holdout and 0 for a decreasing one. For origin `i` (0-based):
 
-Per origin `i` (0-based):
-
-- **Expanding window** (`ci=False`, default): training indices `[0, obs_in_sample + step*i)`
-- **Sliding window** (`ci=True`): training indices `[step*i, obs_in_sample + step*i)` (constant size)
-- **Holdout**: indices `[train_end, train_end + h_actual)`
-  - `co=True`: `h_actual = h` (all origins forecast exactly h steps)
-  - `co=False`: `h_actual = min(h, step * (origins - i))` (later origins may forecast fewer steps)
+- **Expanding window** (`ci=FALSE`, default): training observations `[0, obs_in_sample + step*i)`.
+- **Sliding window** (`ci=TRUE`): training observations `[step*i, obs_in_sample + step*i)`, of constant size.
+- **Holdout**: the next `h` observations with `co=TRUE`; with `co=FALSE`, the later origins have fewer, and the missing values are `NA` / `NaN`.
 
 ## Parameters
 
-| Parameter | R | Python | Type | Default | Description |
-|-----------|---|--------|------|---------|-------------|
-| data | `data` | `data` | `vector` / `ts` / `np.ndarray` | — | Time series data |
-| h | `h` | `h` | `integer` / `int` | `10` | Forecast horizon |
-| origins | `origins` | `origins` | `integer` / `int` | `10` | Number of rolling origins |
-| call | `call` | `call` | `character` / `Callable` | — | R: string model call; Python: `callable(data, h) → forecasts` |
-| step | `step` | `step` | `integer` / `int` | `1` | Step between origins |
-| ci | `ci` | `ci` | `logical` / `bool` | `FALSE` / `False` | Constant in-sample (sliding window) |
-| co | `co` | `co` | `logical` / `bool` | `TRUE` / `True` | Constant out-of-sample (holdout) |
-| silent | — | `silent` | — / `bool` | `True` | Suppress progress output |
+| Parameter | R | Python | Default | Description |
+|---|---|---|---|---|
+| Data | `data` | `data` | — | The series (vector or `ts` in R, 1-D array in Python). |
+| Horizon | `h` | `h` | `10` | Forecast horizon. |
+| Origins | `origins` | `origins` | `10` | Number of origins. |
+| Call | `call` | `call` | — | R: a string with the call, using `data` and `h`. Python: a function `call(data, h)`. |
+| Value | `value` | — | `NULL` | R only: the names of the elements of the call's result to collect, e.g. `"mean"` or `c("mean","lower","upper")`. Without it, R collects everything it can and warns. Python collects what the function returns (below). |
+| Step | `step` | `step` | `1` | Observations between consecutive origins. |
+| Constant in-sample | `ci` | `ci` | `FALSE` | `TRUE` gives a sliding window. |
+| Constant holdout | `co` | `co` | `TRUE` | `FALSE` lets the holdout shrink at the last origins. |
+| Silent | `silent` | `silent` | `TRUE` | `FALSE` prints the progress. |
+| Parallel | `parallel` | — | `FALSE` | R only: run the origins in parallel (`foreach` and `doMC` or `doParallel`). |
+| Old interface | — | `model_fn`, `predict_fn` | `None` | Python, deprecated: a fitting function and a forecasting function instead of `call`. |
 
-### `call` parameter (Python)
+### The call
 
-The `call` parameter is a single callable with signature:
+In both languages the call sees the training data as `data` and the horizon as `h`, plus three index vectors into the full series, for aligning exogenous variables:
 
-```python
-call(data: np.ndarray, h: int, **optional) -> forecasts
-```
-
-`data` is the training slice, `h` is the forecast horizon. The function may optionally accept keyword arguments `counti`, `counto`, and/or `countf` (index arrays into the original series) — they are injected automatically if present in the signature:
-
-- `counti` — indices of training observations in the original series
-- `counto` — indices of holdout observations
-- `countf` — concatenation of `counti` and `counto`
-
-**Return value** (any of these):
-
-| Return type | Stored as |
+| Variable | Meaning |
 |---|---|
-| `np.ndarray` or list | `result.mean` |
-| `dict` with string keys | one attribute per key |
-| object with `.mean` / `.lower` / `.upper` | same as dict |
-| 3-tuple `(mean, lower, upper)` | `result.mean`, `result.lower`, `result.upper` |
+| `counti` | Positions of the training observations. |
+| `counto` | Positions of the holdout observations. |
+| `countf` | `c(counti, counto)`. |
 
-## Return Value
+In R, they are variables the string can use. In Python, they are passed as keyword arguments if the function's signature names them (0-based positions).
 
-`RollingOriginResult` with shape `(h, origins)` — rows = forecast step, columns = origin.
+A Python call may return:
 
-| Attribute | Type | Description |
-|-----------|------|-------------|
-| `.actuals` | `np.ndarray` | Original data |
-| `.holdout` | `(h, origins)` float64, NaN-filled | Actual holdout values |
-| `.mean` | `(h, origins)` | Point forecasts (always present) |
-| `.lower` | `(h, origins)` or absent | Lower interval bound |
-| `.upper` | `(h, origins)` or absent | Upper interval bound |
-| `.origins` | `int` | Number of origins evaluated |
-| `.h` | `int` | Forecast horizon |
-| `._fields` | `list[str]` | Names of all forecast fields |
+| Return | Stored as |
+|---|---|
+| Array or list of length `h` | `mean`; an `(h, k)` matrix becomes an `(h, origins, k)` array |
+| `dict` | one attribute per key |
+| Object with `.mean` / `.lower` / `.upper` | the same as a dict |
+| 3-tuple `(mean, lower, upper)` | `mean`, `lower`, `upper` |
 
-NaN is used in `.holdout` and forecast matrices for steps beyond `h_actual` (co=False near end of series).
+## Return value
 
-### `__str__` output
+R returns a list of class `"rollingOrigin"`, Python a `RollingOriginResult`, with matrices of shape `(h, origins)`: rows are the forecast steps, columns the origins.
 
-```
-Rolling origin with constant holdout was done.
- Forecast horizon: 10
- Number of origins: 10
-```
+| Element | R | Python | Description |
+|---|---|---|---|
+| Actuals | `actuals` | `actuals` | The series. |
+| Holdout | `holdout` | `holdout` | Actual values for each origin (`NA` / `NaN` padded). R names the rows `h1`, … and the columns `origin86`, …. |
+| Forecasts | one element per `value` | `mean`, and any other returned field | |
+| Origins, horizon | — | `origins`, `h` | |
+| Field names | `value` | `_fields` | |
 
 ## Examples
 
-### Basic Usage
+The series is created in R and read by Python from the same file.
+
+### Basic usage
+
+#### R
 
 ```r
-# R
 library(greybox)
-y <- rnorm(100)
-ourCall <- "predict(alm(y~1, data=data), h=5)"
-result <- ro(y, h=5, origins=10, call=ourCall)
-print(result)
+set.seed(42)
+y <- cumsum(rnorm(100))
+write.csv(data.frame(y=y), "ro.csv", row.names=FALSE)
+
+result <- ro(y, h=5, origins=10, call="list(mean=rep(mean(data), h))", value="mean")
+result
+# Rolling Origin with constant holdout was done.
+# Forecast horizon is 5
+# Number of origins is 10
+
+dim(result$mean)            # 5 10
+round(result$mean[1, 1:3], 4)
+# origin86 origin87 origin88
+#   1.9209   1.9282   1.9332
 ```
 
+#### Python
+
 ```python
-# Python
 import numpy as np
+import pandas as pd
 from greybox import rolling_origin
 
-np.random.seed(42)
-y = np.cumsum(np.random.randn(100))
-
-result = rolling_origin(y, h=5, origins=10,
-    call=lambda data, h: np.full(h, data.mean()))
-
+y = pd.read_csv("ro.csv")["y"].to_numpy()
+result = rolling_origin(y, h=5, origins=10, call=lambda data, h: np.full(h, data.mean()))
 print(result)
 # Rolling origin with constant holdout was done.
 #  Forecast horizon: 5
 #  Number of origins: 10
 
-print("holdout shape:", result.holdout.shape)  # (5, 10)
-print("mean shape:",    result.mean.shape)      # (5, 10)
+result.mean.shape           # (5, 10)
+result.mean[0, :3]          # array([1.9209, 1.9282, 1.9332])  (rounded)
 ```
 
-### With ALM (greybox model)
+### ALM with prediction intervals
 
-```python
-import numpy as np
-from greybox import rolling_origin, ALM
-
-np.random.seed(42)
-y = np.cumsum(np.random.randn(100))
-
-def call_alm(data, h):
-    X = np.column_stack([np.ones(len(data)),
-                         np.arange(len(data))])
-    model = ALM(distribution="dnorm").fit(X, data)
-    n = len(data)
-    X_new = np.column_stack([np.ones(h), np.arange(n, n + h)])
-    return model.predict(X_new, interval="none").mean
-
-result = rolling_origin(y, h=5, origins=10, call=call_alm)
-print(result.mean)  # (5, 10) point forecasts
-```
-
-### With Prediction Intervals
-
-```python
-import numpy as np
-from greybox import rolling_origin
-
-y = np.cumsum(np.random.randn(100))
-
-def call_with_intervals(data, h):
-    m = np.full(h, data.mean())
-    s = data.std()
-    return {"mean": m, "lower": m - 1.96 * s, "upper": m + 1.96 * s}
-
-result = rolling_origin(y, h=5, origins=10, call=call_with_intervals)
-print("lower:", result.lower.shape)  # (5, 10)
-print("upper:", result.upper.shape)  # (5, 10)
-```
-
-### With statsmodels ARIMA
-
-```python
-import numpy as np
-from statsmodels.tsa.arima.model import ARIMA
-from greybox import rolling_origin
-
-y = np.cumsum(np.random.randn(200))
-
-def call_arima(data, h):
-    model = ARIMA(data, order=(1, 1, 0)).fit()
-    fc = model.forecast(h)
-    return fc
-
-result = rolling_origin(y, h=10, origins=20, call=call_arima)
-```
-
-### Exogenous Regressors via counti / counto
-
-```python
-import numpy as np
-from greybox import rolling_origin
-
-y = np.cumsum(np.random.randn(200))
-x1 = np.random.randn(200)
-
-# counti/counto are injected automatically when in the signature
-result = rolling_origin(y, h=10, origins=20,
-    call=lambda data, h, counti, counto: (
-        np.full(h, np.linalg.lstsq(
-            np.column_stack([np.ones_like(data), x1[counti]]),
-            data, rcond=None)[0] @ np.column_stack([np.ones(h), x1[counto]]).T
-        )
-    ))
-```
-
-### Expanding vs Sliding Window
+#### R
 
 ```r
-# R — expanding window (default)
-result_exp <- ro(y, h=5, origins=10, co=FALSE, call=ourCall)
-
-# R — sliding window (constant training size)
-result_slide <- ro(y, h=5, origins=10, ci=TRUE, co=FALSE, call=ourCall)
+ourCall <- "forecast(alm(y~1, data.frame(y=data), orders=c(1,0,0)), h=h, interval='prediction')"
+result <- ro(y, h=5, origins=10, call=ourCall, value=c("mean","lower","upper"))
+round(result$mean[, 1], 4)
+#     h1     h2     h3     h4     h5
+# 2.7233 2.6816 2.6428 2.6068 2.5734
+round(result$lower[, 1], 4)
+#      h1      h2      h3      h4      h5
+#  0.6356 -0.1599 -0.7160 -1.1417 -1.4816
 ```
+
+`forecast()` warns at each origin that no `newdata` was provided.
+
+#### Python
 
 ```python
-# Python — expanding window (default)
-result_exp = rolling_origin(y, h=5, origins=10, ci=False, call=call_alm)
+from greybox import ALM, formula
 
-# Python — sliding window (constant training size)
-result_slide = rolling_origin(y, h=5, origins=10, ci=True, call=call_alm)
+def call_ar(data, h):
+    yy, X = formula("y ~ 1", {"y": data})
+    model = ALM(distribution="dnorm", orders=(1, 0, 0)).fit(X, yy)
+    p = model.predict(np.ones((h, 1)), interval="prediction")
+    return {"mean": p.mean, "lower": p.lower, "upper": p.upper}
+
+result = rolling_origin(y, h=5, origins=10, call=call_ar)
+result.mean[:, 0]    # array([2.7233, 2.6816, 2.6428, 2.6068, 2.5734])  (rounded)
+result.lower[:, 0]   # array([ 0.6356, -0.1599, -0.716 , -1.1417, -1.4816])
 ```
 
-### Evaluating Forecasts
+### Exogenous variables
+
+`counti` and `counto` select the rows of a regressor for the training and holdout parts.
+
+#### R
+
+```r
+x <- rnorm(100)
+ourCall <- "forecast(alm(y~x, data.frame(y=data, x=x[counti])), newdata=data.frame(x=x[counto]), h=h)"
+result <- ro(y, h=5, origins=10, call=ourCall, value="mean")
+```
+
+#### Python
 
 ```python
-import numpy as np
-from greybox import rolling_origin
+x = np.random.default_rng(1).normal(size=100)
 
-y = np.cumsum(np.random.randn(100))
-result = rolling_origin(y, h=5, origins=10,
-    call=lambda data, h: np.full(h, data.mean()))
+def call_x(data, h, counti, counto):
+    yy, X = formula("y ~ x", {"y": data, "x": x[counti]})
+    model = ALM().fit(X, yy)
+    _, X_new = formula("y ~ x", {"y": np.zeros(h), "x": x[counto]})
+    return model.predict(X_new).mean
 
-from greybox.point_measures import rmse
-
-# RMSE per forecast step (averaged over origins)
-for step in range(result.holdout.shape[0]):
-    err = rmse(result.holdout[step], result.mean[step])
-    print(f"h={step + 1}: RMSE={err:.4f}")
+result = rolling_origin(y, h=5, origins=10, call=call_x)
 ```
+
+### Sliding window and decreasing holdout
+
+#### R
+
+```r
+meanCall <- "list(mean=rep(mean(data), h))"
+result <- ro(y, h=5, origins=10, ci=TRUE, call=meanCall, value="mean")
+round(result$mean[1, 1:3], 4)    # 1.9209 1.9346 1.9528
+
+result <- ro(y, h=5, origins=10, co=FALSE, call=meanCall, value="mean")
+result$holdout[, 8:10]
+#    origin97 origin98 origin99
+# h1 2.518295 2.598277 3.251482
+# h2 2.598277 3.251482       NA
+# h3 3.251482       NA       NA
+# h4       NA       NA       NA
+# h5       NA       NA       NA
+```
+
+#### Python
+
+```python
+mean_call = lambda data, h: np.full(h, data.mean())
+result = rolling_origin(y, h=5, origins=10, ci=True, call=mean_call)
+result.mean[0, :3]               # array([1.9209, 1.9346, 1.9528])  (rounded)
+
+result = rolling_origin(y, h=5, origins=10, co=False, call=mean_call)
+result.holdout[:, 7:]
+# [[2.51829467 2.59827722 3.25148156]
+#  [2.59827722 3.25148156        nan]
+#  [3.25148156        nan        nan]
+#  [       nan        nan        nan]
+#  [       nan        nan        nan]]
+```
+
+### Evaluating the forecasts
+
+RMSE of the mean forecast by horizon, over the origins of the basic example:
+
+#### R
+
+```r
+result <- ro(y, h=5, origins=10, call="list(mean=rep(mean(data), h))", value="mean")
+round(sqrt(rowMeans((result$holdout - result$mean)^2)), 4)
+#     h1     h2     h3     h4     h5
+# 3.0077 3.0836 3.1096 3.1053 3.0646
+```
+
+#### Python
+
+```python
+from greybox import rmse
+
+result = rolling_origin(y, h=5, origins=10, call=mean_call)
+[round(rmse(result.holdout[s], result.mean[s]), 4) for s in range(5)]
+# [3.0077, 3.0836, 3.1096, 3.1053, 3.0646]
+```
+
+Any forecasting library can be used inside the call; a model from another package (e.g. `statsmodels`) needs that package installed, as greybox does not depend on it.
 
 ## References
 
-- Tashman, L.J. (2000). Out-of-sample tests of forecasting accuracy: an analysis and review. *International Journal of Forecasting*, 16(4), pp.437-450.
-- Svetunkov, I. (2023). Forecasting and Analytics with the Augmented Dynamic Adaptive Model. Chapter 2. [https://openforecast.org/adam/](https://openforecast.org/adam/)
+- Tashman, L.J. (2000). Out-of-sample tests of forecasting accuracy: an analysis and review. *International Journal of Forecasting*, 16(4), 437–450.
+- Svetunkov, I. (2023). *Forecasting and Analytics with the Augmented Dynamic Adaptive Model (ADAM)*. Chapman and Hall/CRC. https://openforecast.org/adam/
+  - Chapter 2: rolling origin evaluation.

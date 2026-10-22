@@ -2,55 +2,73 @@
 ---
 title: greybox Wiki
 slug: Home
-summary: Wiki landing page: function index, R-Python parity matrix, and links to all topic pages.
+summary: Wiki home. Function index, R↔Python parity matrix, quick start, and links to all topic pages.
 status: stable
 applies_to: [all]
-related: [Installation, ALM, EDA, measures, distributions]
+related: [Glossary, Roadmap, Installation, Resources, R-Python-differences]
 ---
 -->
 
-# greybox — Toolbox for Model Building and Forecasting
+# greybox Wiki
 
-## Overview
+The **greybox** package is a toolbox for regression model building, selection and forecast evaluation. Its core is the Augmented Linear Model (ALM): a regression estimated by the likelihood of one of 25 distributions in R (26 in Python) or by another loss (8 named losses in R, 7 in Python, plus user-defined ones). Around it are stepwise selection, model combination, rolling-origin evaluation, error measures, measures of association, the identification of demand types, and data manipulation tools.
 
-**greybox** is a toolbox for regression model building, selection, and forecasting evaluation. It provides the Augmented Linear Model (ALM) — a flexible regression framework supporting 26 distributions and 7 loss functions — along with stepwise selection, model combination, rolling origin cross-validation, and a comprehensive suite of forecast accuracy measures.
-
-The package exists in two implementations:
-- **R package** (CRAN) — the mature original, actively maintained
-- **Python package** (PyPI) — a port covering core functionality with a scikit-learn-compatible API
+It is available for R (CRAN) and Python (PyPI). R is the original; the Python port has a scikit-learn-style interface and follows R's names, defaults and numbers.
 
 ## Navigation aids
 
-- [[Glossary]] — overloaded terms (`distribution` values vs `d*()` functions, `loss` vs `ic`, `lags` meanings, R `$` vs Python `.`).
+- [[Glossary]] — overloaded terms (`distribution` values vs `d*()` functions, `loss` vs `ic`, the meanings of `lags`, R `$` vs Python `.`).
 - [[Roadmap]] — what is R-only or not yet ported to Python.
-- [[R-Python-differences]] — numerical-parity status and intentional convention/interface differences.
+- [[R-Python-differences]] — numerical-parity status and interface differences.
 - [[Installation]] — installation instructions.
 - [[Resources]] — academic references and DOIs.
 - [llms.txt](https://raw.githubusercontent.com/wiki/openforecast-org/greybox/llms.txt) — machine-readable index of every wiki page.
 
+## Quick Links
 
-## Installation
+- [CRAN Package](https://cran.r-project.org/package=greybox)
+- [PyPI Package](https://pypi.org/project/greybox/)
+- [GitHub Repository](https://github.com/openforecast-org/greybox)
+- [Statistics for Business Analytics (online book)](https://openforecast.org/sba/)
 
-See details on [[Installation]] page.
+## Functions
 
-### R, From CRAN (Recommended)
+### Models and selection
 
-The easiest way to install Greybox in R is from CRAN:
+| Page | R | Python | Description |
+|---|---|---|---|
+| [[ALM]] | `alm()` | `ALM` | Augmented Linear Model, with occurrence and scale parts and AR/I terms. |
+| [[stepwise]] | `stepwise()` | `stepwise()` | Forward selection of regressors. |
+| [[CALM]] | `calm()` | `CALM()` | Combination of ALMs weighted by information criteria. |
+| [[distributions]] | `d/p/q/r*()` | `d/p/q/r*()` | Distribution families of ALM. |
 
-```r
-install.packages("greybox")
-```
+### Evaluation
 
-### Python, From PyPI
+| Page | R | Python | Description |
+|---|---|---|---|
+| [[measures]] | `measures()`, `MAE()`, `MASE()`, … | `measures()`, `mae()`, `mase()`, … | Point, interval, quantile and half-moment error measures. |
+| [[rolling_origin]] | `ro()` | `rolling_origin()` | Rolling-origin evaluation. |
+| [[RMCB]] | `rmcb()` | `rmcb()` | Nemenyi / MCB comparison of forecasting methods. |
 
-The easiest way to install Greybox in Python is from PyPI:
+### Analysis and diagnostics
 
-```bash
-pip install greybox
-```
+| Page | R | Python | Description |
+|---|---|---|---|
+| [[EDA]] | `stick()` | `stick()` | Seasonality / trend / irregular decomposition of the variance. |
+| [[association]] | `association()`, `pcor()`, `mcor()`, `cramer()`, `determination()` | the same names | Measures of association. |
+| [[diagnostics]] | `outlierdummy()` | `outlier_dummy()` | Outlier detection and dummies. |
+| [[AID]] | `aid()`, `aidCat()` | `aid()`, `aid_cat()` | Automatic identification of demand. |
+| [[Smoothers]] | `lowess()`, `supsmu()` (`stats`) | `lowess()`, `supsmu()` | LOWESS and SuperSmoother. |
 
+### Data manipulation
 
-## Quick Start
+| Page | R | Python | Description |
+|---|---|---|---|
+| [[manipulations]] | `xregExpander()`, `xregTransformer()`, `xregMultiplier()`, `temporaldummy()`, `B()`, `multipliers()` | `xreg_expander()`, `xreg_transformer()`, `xreg_multiplier()`, `temporal_dummy()`, `B()`, `multipliers()` | Lags and leads, transformations, cross-products, calendar dummies, distributed lags. |
+
+Python also ships R's `mtcars` dataset as a pandas DataFrame: `from greybox import mtcars`.
+
+## Getting Started
 
 ### R
 
@@ -58,16 +76,20 @@ pip install greybox
 install.packages("greybox")
 library(greybox)
 
-# Fit a model
-model <- alm(y ~ x1 + x2, data=mydata, distribution="dnorm")
+model <- alm(mpg ~ wt + hp, mtcars[1:28,], distribution="dnorm")
 summary(model)
 
-# Stepwise selection
-best <- stepwise(mydata, ic="AICc", distribution="dnorm")
+best <- stepwise(mtcars, ic="AICc")     # mpg ~ wt + qsec + am
 
-# Forecast evaluation
-ro_result <- ro(y, h=5, origins=10,
-                call="predict(alm(y~1, data=data), h=5)")
+forecasts <- predict(model, mtcars[29:32,])$mean
+round(measures(mtcars$mpg[29:32], forecasts, mtcars$mpg[1:28]), 4)
+#     ME    MAE    MSE    MPE   MAPE    sCE   sMAE   sMSE   MASE  RMSSE   SAME
+# 0.3483 1.6205 4.3384 0.0349 0.0960 0.0683 0.0795 0.0104 0.4207 0.3734 0.0904
+#   rMAE  rRMSE   rAME asymmetry   sPIS
+# 0.1304 0.1639 0.0280    0.0530 -0.2036
+
+y <- cumsum(rnorm(100))
+ro(y, h=5, origins=10, call="list(mean=rep(mean(data), h))", value="mean")
 ```
 
 ### Python
@@ -78,170 +100,69 @@ pip install greybox
 
 ```python
 import numpy as np
-from greybox import ALM, formula, stepwise
+from greybox import ALM, formula, stepwise, measures, rolling_origin, mtcars
 
-# Fit a model
-y, X = formula("y ~ x1 + x2", data)
-model = ALM(distribution="dnorm")
-model.fit(X, y)
+y, X = formula("mpg ~ wt + hp", mtcars.head(28))
+model = ALM(distribution="dnorm").fit(X, y)
 print(model.summary())
 
-# Stepwise selection
-best = stepwise(data, ic="AICc", distribution="dnorm")
+best = stepwise(mtcars, ic="AICc")      # mpg ~ 1 + wt + qsec + am
 
-# Forecast evaluation
-from greybox.measures import measures
-result = measures(actual, forecast, insample)
+_, X_new = formula("mpg ~ wt + hp", mtcars.tail(4))
+forecasts = model.predict(X_new).mean
+measures(mtcars["mpg"].tail(4).to_numpy(), forecasts, y)
+# {'ME': 0.3483, 'MAE': 1.6205, 'MSE': 4.3384, 'MPE': 0.0349, 'MAPE': 0.096, ...}   (rounded)
+
+series = np.cumsum(np.random.default_rng(42).normal(size=100))
+rolling_origin(series, h=5, origins=10, call=lambda data, h: np.full(h, data.mean()))
 ```
 
-## Documentation
+## R ↔ Python parity matrix
 
-| Page | Description |
-|------|-------------|
-| [[EDA]] | Exploratory data analysis — Seasonality/Trend/Irregular decomposition via `stick()` |
-| [[ALM]] | Augmented Linear Model — core estimator, 26 distributions, 7 loss functions |
-| [[stepwise]] | Forward stepwise variable selection |
-| [[CALM]] | Combination of ALM (model averaging) |
-| [[distributions]] | Distribution families: d/p/q/r functions |
-| [[measures]] | Forecast accuracy metrics (point, interval, quantile, half-moment) |
-| [[manipulations]] | Variable transformations: xreg functions |
-| [[association]] | Measures of association: correlation, partial correlation, determination |
-| [[rolling_origin]] | Rolling origin cross-validation for time series |
-| [[diagnostics]] | Outlier detection and model diagnostics |
-| [[Smoothers]] | Non-parametric smoothers: LOWESS and SuperSmoother |
-| [[AID]] | Automatic Identification of Demand — six demand categories, stockout detection |
-| [[RMCB]] | Regression for Multiple Comparison with the Best — Nemenyi/MCB test for comparing forecasting methods |
+"Yes" means implemented with the same defaults and results (see [[R-Python-differences]]); "R only" items are on [[Roadmap]].
 
-Python version also includes the standard dataset from the R stats package called `mtcars`, which is a pandas data frame. It can be imported in Python via:
+| Area | R | Python | Status |
+|---|---|---|---|
+| Augmented Linear Model | `alm()` | `ALM` | Yes; `dchisq` Python only, `QUALE` loss R only |
+| Scale model | `sm()`, `implant()` | `sm()`, `implant()`, `ALM(scale_formula=)` | Yes |
+| Bootstrap of parameters | `coefbootstrap()`, `vcov(bootstrap=TRUE)` | `coefbootstrap()`, `vcov(bootstrap=True)` | Yes |
+| Distributed lags | `B()`, `multipliers()` | `B()`, `multipliers()` | Yes |
+| Stepwise selection | `stepwise()` | `stepwise()` | Yes |
+| Model combination | `calm()` | `CALM()` | Partial (no `formula`, `subset`, `parallel`) |
+| Dynamic combination | `lmDynamic()` | — | R only |
+| Prediction | `predict()`, `forecast()` | `predict()` | Yes |
+| Information criteria | `AIC()`, `AICc()`, `BIC()`, `BICc()` | `aic`, `aicc`, `bic`, `bicc` | Yes |
+| Point likelihood | `pointLik()` | `point_lik()`, `point_lik_cumulative()` | Yes |
+| Point information criteria | `pAIC()`, `pAICc()`, `pBIC()` | — | R only |
+| Residual diagnostics | `rstandard()`, `rstudent()`, `hatvalues()`, `cooks.distance()` | `rstandard()`, `rstudent()`, `hatvalues()` | Partial (no Cook's distance) |
+| Outlier dummies | `outlierdummy()` | `outlier_dummy()` | Yes |
+| Distributions | `d/p/q/r` of the non-base families | `d/p/q/r` of all families | Yes, except `dtplnorm` (R only) |
+| Error measures | `measures()`, `ME()`, `MAE()`, …, `MIS()`, `pinball()`, `hm()`, … | `measures()`, `me()`, `mae()`, …, `mis()`, `pinball()`, `hm()`, … | Yes; `rmse()` Python only |
+| Accuracy of a model | `accuracy()` | — | R only |
+| Rolling origin | `ro()` | `rolling_origin()` | Yes |
+| RMCB | `rmcb()` | `rmcb()` | Yes |
+| STI decomposition | `stick()` | `stick()` | Yes |
+| Association | `association()`, `pcor()`, `mcor()`, `cramer()`, `determination()` | the same | Yes |
+| Demand identification | `aid()`, `aidCat()` | `aid()`, `aid_cat()` | Yes |
+| Smoothers | `lowess()`, `supsmu()` (`stats`) | `lowess()`, `supsmu()` | Yes |
+| Regressor tools | `xregExpander()`, `xregTransformer()`, `xregMultiplier()`, `temporaldummy()` | `xreg_expander()`, `xreg_transformer()`, `xreg_multiplier()`, `temporal_dummy()` | Yes |
+| Plots | `graphmaker()`, `spread()`, `tableplot()` | `graphmaker()`, `spread()`, `tableplot()` | Yes |
+| Calendar and other utilities | `detectdst()`, `detectleap()`, `polyprod()`, `dsrboot()` | — | R only |
 
-```python
-from greybox import mtcars
-```
+## Naming conventions
 
-## R vs Python Implementation Comparison
-
-### Exploratory Data Analysis
-
-| Feature | R Function | Python Function | Status |
-|---------|-----------|-----------------|--------|
-| STI decomposition (Seasonality/Trend/Irregular) | `stick()` | `stick()` | Implemented |
-
-### Model Fitting
-
-| Feature | R Function | Python Function | Status |
-|---------|-----------|-----------------|--------|
-| Augmented Linear Model | `alm()` | `ALM().fit()` | Implemented |
-| Scale Model | `sm()` | — | R only |
-| Bootstrap coefficients | `coefbootstrap()` | — | R only |
-
-### Model Selection
-
-| Feature | R Function | Python Function | Status |
-|---------|-----------|-----------------|--------|
-| Stepwise selection | `stepwise()` | `stepwise()` | Implemented |
-| Model combination | `calm()` | `CALM()` | Implemented |
-
-### Prediction
-
-| Feature | R Function | Python Function | Status |
-|---------|-----------|-----------------|--------|
-| Predict / Forecast | `predict()` / `forecast()` | `ALM.predict()` | Implemented |
-
-### Forecast Evaluation
-
-| Feature | R Function | Python Function | Status |
-|---------|-----------|-----------------|--------|
-| Rolling origin | `ro()` | `rolling_origin()` | Implemented |
-| RMCB test | `rmcb()` | `rmcb()` | Implemented |
-| Point measures (16) | `ME()`, `MAE()`, `MSE()`, etc. | `me()`, `mae()`, `mse()`, etc. | Implemented |
-| Interval measures | `MIS()`, `sMIS()` | `mis()`, `smis()` | Implemented |
-| Half-moment measures | `hm()`, `ham()`, `asymmetry()`, etc. | `hm()`, `ham()`, `asymmetry()`, etc. | Implemented |
-| Pinball loss | `pinball()` | `pinball()` | Implemented |
-| `measures()` | `measures()` | `measures()` | Implemented |
-
-### Measures of Association
-
-| Feature | R Function | Python Function | Status |
-|---------|-----------|-----------------|--------|
-| Association | `association()` | `association()` | Implemented |
-| Cramer's V | `cramer()` | — | R only |
-| Partial correlation | `pcor()` | `pcor()` | Implemented |
-| Multiple correlation | `mcor()` | `mcor()` | Implemented |
-| Determination | `determination()` | `determination()` | Implemented |
-
-### Distributions
-
-| Feature | R Function | Python Function | Status |
-|---------|-----------|-----------------|--------|
-| 26 distributions | `d/p/q/r` functions | `d/p/q/r` functions | Implemented |
-| Three-param lognormal | `dtplnorm()` etc. | — | R only |
-
-### Feature Engineering
-
-| Feature | R Function | Python Function | Status |
-|---------|-----------|-----------------|--------|
-| Variable expansion | `xregExpander()` | `xreg_expander()` | Implemented |
-| Transformations | `xregTransformer()` | `xreg_transformer()` | Implemented |
-| Cross-products | `xregMultiplier()` | `xreg_multiplier()` | Implemented |
-| Temporal dummies | `temporalDummy()` | `temporal_dummy()` | Implemented |
-| Outlier dummies | `outlierdummy()` | `outlier_dummy()` | Implemented |
-
-### Smoothers
-
-| Feature | R Function | Python Function | Status |
-|---------|-----------|-----------------|--------|
-| LOWESS         | `lowess()` (from `stats`) | `lowess()`  | Implemented |
-| SuperSmoother  | `supsmu()` (from `stats`) | `supsmu()`  | Implemented |
-
-### Information Criteria
-
-| Feature | R Function | Python Function | Status |
-|---------|-----------|-----------------|--------|
-| AIC / AICc / BIC / BICc | `AIC()`, `AICc()`, `BIC()`, `BICc()` | `ALM.aic`, `.aicc`, `.bic`, `.bicc` | Implemented (as properties) |
-| Point IC | `pointLik()`, `pAIC()`, `pAICc()`, `pBIC()` | `point_lik()`, `point_lik_cumulative()` | Partial |
-
-### Visualization
-
-| Feature | R Function | Python Function | Status |
-|---------|-----------|-----------------|--------|
-| Graph maker | `graphmaker()` | — | R only |
-| Spread plot | `spread()` | — | R only |
-| Table plot | `tableplot()` | — | R only |
-
-### Demand Analysis
-
-| Feature | R Function | Python Function | Status |
-|---------|-----------|-----------------|--------|
-| Demand identification (single series) | `aid()`    | `aid()`     | Implemented |
-| Demand identification (many series)   | `aidCat()` | `aid_cat()` | Implemented |
-
-### Utilities
-
-| Feature | R Function | Python Function | Status |
-|---------|-----------|-----------------|--------|
-| DST detection | `detectdst()` | — | R only |
-| Leap year detection | `detectleap()` | — | R only |
-| Polynomial products | `polyprod()` | — | R only |
-| DSR bootstrap | `dsrboot()` | — | R only |
-
-## Naming Conventions
-
-R uses `camelCase`, Python uses `snake_case`:
+R uses `camelCase` or lower-case names; Python uses `snake_case` functions and `PascalCase` classes.
 
 | R | Python |
-|---|--------|
+|---|---|
 | `alm()` | `ALM().fit()` |
 | `calm()` | `CALM()` |
-| `xregExpander()` | `xreg_expander()` |
-| `xregTransformer()` | `xreg_transformer()` |
-| `xregMultiplier()` | `xreg_multiplier()` |
-| `temporalDummy()` | `temporal_dummy()` |
-| `outlierdummy()` | `outlier_dummy()` |
-| `pointLik()` | `point_lik()` |
 | `ro()` | `rolling_origin()` |
 | `aidCat()` | `aid_cat()` |
-
-## References
-
-- Svetunkov, I. (2023). Statistics for Business Analytics. [https://openforecast.org/sba/](https://openforecast.org/sba/)
-- Svetunkov, I. (2023). greybox: Toolbox for Model Building and Forecasting. R package. [https://cran.r-project.org/package=greybox](https://cran.r-project.org/package=greybox)
+| `pointLik()` | `point_lik()` |
+| `outlierdummy()` | `outlier_dummy()` |
+| `temporaldummy()` | `temporal_dummy()` |
+| `xregExpander()`, `xregTransformer()`, `xregMultiplier()` | `xreg_expander()`, `xreg_transformer()`, `xreg_multiplier()` |
+| `extractScale()`, `extractSigma()` | `extract_scale()`, `extract_sigma()` |
+| `ME()`, `MAE()`, `rMIS()`, … | `me()`, `mae()`, `rmis()`, … |
+| `x$name` | `x.name` |
