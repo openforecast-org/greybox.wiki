@@ -44,7 +44,7 @@ Two entry points are provided in both implementations:
 - **`aid()`** — Run AID on a single time series.
 - R **`aidCat()`** / Python **`aid_cat()`** — Apply AID to a collection of series (matrix columns, data frame, or dict) and return a 2×3 category table plus anomaly counts.
 
-The procedure is described in Svetunkov & Sroginis (2025); see [[#references]].
+The procedure is described in Svetunkov and Sroginis (2025).
 
 
 ## Algorithm
@@ -103,63 +103,66 @@ R returns an S3 object of class `"aid"`; Python returns an `AidResult`. Both exp
 
 ### Examples
 
-#### Intermittent count demand
+The series are created in R and written to files that Python reads, so both see identical inputs.
+
+#### R
 
 ```r
-# R
+library(greybox)
 set.seed(42)
-y <- rpois(120, 0.7)
-res <- aid(y)
-print(res)
+y1 <- rpois(120, 0.7)
+set.seed(0)
+y2 <- rpois(100, 3); y2[41:50] <- 0       # injected stockout
+y3 <- c(rep(0, 20), rpois(80, 5))         # new product
+write.csv(data.frame(y1=y1), "aid1.csv", row.names=FALSE)
+write.csv(data.frame(y2=y2, y3=y3), "aid2.csv", row.names=FALSE)
+
+res <- aid(y1)
+res
+# There is 1 potential stockout in the data
+# The provided time series is smooth intermittent count
+sapply(res$models, AICc)
+# smooth intermittent fractional  lumpy intermittent fractional
+#                       307.7008                       285.6169
+#      smooth intermittent count       lumpy intermittent count
+#                       263.1435                       327.6516
+#                       stockout
+#                       168.5244
+
+res <- aid(y2)
+res$stockouts$start   # 41
+res$stockouts$end     # 50
+
+res <- aid(y3)
+res$new               # TRUE
+res$name              # "regular count"
 ```
 
+#### Python
+
 ```python
-# Python
-import numpy as np
+import pandas as pd
 from greybox import aid
 
-rng = np.random.default_rng(42)
-y = rng.poisson(0.7, 120).astype(float)
-res = aid(y)
+y1 = pd.read_csv("aid1.csv")["y1"].to_numpy(float)
+d = pd.read_csv("aid2.csv")
+
+res = aid(y1)
 print(res)
+# There is 1 potential stockout in the data
 # The provided time series is smooth intermittent count
-```
+{k: m.aicc for k, m in res.models.items()}
+# {'smooth intermittent fractional': 307.70083267522057, 'lumpy intermittent fractional': 285.6169443755806,
+#  'smooth intermittent count': 263.14348197109007, 'lumpy intermittent count': 327.6516317586579,
+#  'stockout': 168.52435886010446}
 
-#### Injected stockout
+res = aid(d["y2"].to_numpy(float))
+res.stockouts.start   # array([41])  1-based, as R
+res.stockouts.end     # array([50])
 
-```r
-# R
-set.seed(0)
-y <- rpois(100, 3); y[41:50] <- 0
-res <- aid(y)
-res$stockouts$start  # 41
-res$stockouts$end    # 50
-```
-
-```python
-# Python
-rng = np.random.default_rng(0)
-y = rng.poisson(3, 100).astype(float)
-y[40:50] = 0  # 0-based slice = 1-based 41..50
-res = aid(y)
-res.stockouts["start"]  # array([41])  -- 1-based, matches R
-res.stockouts["end"]    # array([50])
-```
-
-#### New product (leading zeros)
-
-```r
-# R
-y <- c(rep(0, 20), rpois(80, 5))
-res <- aid(y)
-res$new       # TRUE
-```
-
-```python
-# Python
-y = np.concatenate([np.zeros(20), rng.poisson(5, 80)])
-res = aid(y)
-res.new        # True
+res = aid(d["y3"].to_numpy(float))
+res.new               # True
+res.name              # 'regular count'
 ```
 
 
@@ -178,37 +181,37 @@ R returns an object of class `"aidCat"`; Python returns an `AidCatResult`. Both 
 
 | Field | R | Python |
 |-------|---|--------|
-| categories | factor vector of demand types | `pandas.Categorical` |
+| categories | factor of demand types, named by series | `pandas.Series` of `category` dtype, indexed by series names |
 | types      | 2×3 frequency matrix          | `pandas.DataFrame` indexed by `["Count","Fractional"]` × `["Regular","Smooth Intermittent","Lumpy Intermittent"]` |
 | anomalies  | named vector `New / Stockouts / Old` | `pandas.Series` with the same index |
 | (extra)    | —                              | `results` — list of per-series `AidResult` objects |
 
 ### Example — multi-series tabulation
 
+#### R
+
 ```r
-# R
 set.seed(1)
-xreg <- cbind(
-  x1 = rpois(80, 1),
-  x2 = rpois(80, 5),
-  x3 = rnorm(80, 10, 2)
-)
-cat <- aidCat(xreg)
-print(cat)
+xreg <- cbind(x1 = rpois(80, 1), x2 = rpois(80, 5), x3 = rnorm(80, 10, 2))
+write.csv(xreg, "aid3.csv", row.names=FALSE)
+aidCat(xreg)
+# Demand categories:
+#            Regular Smooth Intermittent Lumpy Intermittent
+# Count            1                   1                  0
+# Fractional       1                   0                  0
+#
+# Anomalies:
+#       New Stockouts       Old
+#         1         2         0
 ```
 
+#### Python
+
 ```python
-# Python
-import numpy as np
+import pandas as pd
 from greybox import aid_cat
 
-rng = np.random.default_rng(1)
-series = {
-    "x1": rng.poisson(1, 80).astype(float),
-    "x2": rng.poisson(5, 80).astype(float),
-    "x3": rng.normal(10, 2, 80),
-}
-cat = aid_cat(series)
+cat = aid_cat(pd.read_csv("aid3.csv"))
 print(cat)
 # Demand categories:
 #             Regular  Smooth Intermittent  Lumpy Intermittent
@@ -216,9 +219,16 @@ print(cat)
 # Fractional        1                    0                   0
 #
 # Anomalies:
-# New          0
-# Stockouts    0
+# New          1
+# Stockouts    2
 # Old          0
+# dtype: int64
+
+cat.categories
+# x1    smooth intermittent count
+# x2                regular count
+# x3           regular fractional
+# dtype: category
 ```
 
 
@@ -231,7 +241,7 @@ Both implementations expose the same two methods on the `aid` / `aid_cat` return
 | `print` | `print(res)` | `print(res)` | Demand-type and anomaly summary. |
 | `plot`  | `plot(res)`  | `res.plot()` | For `aid()`: time series with red/green stockout boundary lines and grey shading; leading-zero block shaded blue when `new`, trailing-zero block shaded orange when `obsolete`. For `aid_cat()`: the 2×3 demand-category panel with cell counts and row / column marginals. |
 
-Both implementations also expose the same fields directly: in R via `$` (`res$stockouts$start`), in Python via attribute access (`res.stockouts.start`). The Python nested fields are typed dataclasses (`AidType`, `Stockouts`) that *also* support dict-style subscripts (`res.stockouts["start"]`) for backward compatibility with code written against the earlier dict-based API.
+The fields are read with `$` in R (`res$stockouts$start`) and as attributes in Python (`res.stockouts.start`). The Python nested fields are dataclasses (`AidType`, `Stockouts`) that also accept dict-style subscripts (`res.stockouts["start"]`).
 
 ```python
 # Python — attribute access matches R's $.$.$ pattern
@@ -250,9 +260,8 @@ ax = res.plot()        # matplotlib Axes
 ## Notes on the Python implementation
 
 - Top-level imports: `from greybox import aid, aid_cat`.
-- `matplotlib>=3.5` is a hard dependency, so `res.plot()` always works.
 - Mirrors the R algorithm one-to-one; categorical decisions (`name`, `type`, `new`, `obsolete`, `stockouts$start`/`$end`) match R exactly on the same input.
-- Numerical IC values agree with R to about `1e-3` because Python uses `nlopt` while R uses `nloptr`; the two optimisers converge to nearly-but-not-quite-identical optima.
+- The information criteria of the candidate models agree with R to 10 decimals on the examples above (both use NLopt).
 - Stockout positions in `stockouts.start` / `stockouts.end` are reported as 1-based indices to match R; the `dummy`, `new`, and `obsolete` arrays are positional (binary) vectors of length `n` and behave identically in both languages.
 - The internal smoothing steps use [[LOWESS and SuperSmoother|Smoothers]], which match R to machine precision.
 
@@ -260,4 +269,4 @@ ax = res.plot()        # matplotlib Axes
 ## References
 
 - Svetunkov, I. and Sroginis, A. (2025). "Why do zeroes happen? A model-based approach for demand classification". arXiv:2504.05894. [DOI: 10.48550/arXiv.2504.05894](https://doi.org/10.48550/arXiv.2504.05894)
-- Svetunkov, I. (2023). Statistics for Business Analytics. [https://openforecast.org/sba/](https://openforecast.org/sba/)
+- Svetunkov, I. (2023). *Statistics for Business Analytics*. https://openforecast.org/sba/
