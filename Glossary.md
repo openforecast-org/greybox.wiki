@@ -25,7 +25,7 @@ you are unsure which one you mean, look it up here.
 |---|---|---|
 | `distribution` | The **argument** of [[ALM]] / [[stepwise]] / [[CALM]] selecting the assumed error distribution. | `alm(..., distribution="dnorm")` (R) / `ALM(distribution="dnorm")` (Python). |
 | `"dnorm"`, `"dlnorm"`, `"dlaplace"`, … | **String values** of that argument. The `d`-prefixed name is reused as a label — it names the distribution, not a call to a density function here. | The `distribution` argument. |
-| `dnorm()`, `pnorm()`, `qnorm()`, `rnorm()` | Actual **density / CDF / quantile / random** functions for a distribution family. See [[distributions]]. | Called directly, e.g. `qlaplace(0.9, 0, 1)`. |
+| `dlaplace()`, `plaplace()`, `qlaplace()`, `rlaplace()` | Actual **density / CDF / quantile / random** functions of a distribution family. greybox provides them for the families base R lacks (R) and for all families (Python). See [[distributions]]. | Called directly, e.g. `qlaplace(0.9, 0, 1)`. |
 | `"plogis"`, `"pnorm"` (as `distribution` or `occurrence`) | Cumulative-function names used to denote **occurrence / binary** models, not continuous error distributions. | `occurrence="plogis"`. |
 
 ## `d` / `p` / `q` / `r` prefixes
@@ -50,20 +50,23 @@ The `loss` argument of [[ALM]] picks the estimation objective. These are
 | `"likelihood"` | Maximise the likelihood of the chosen `distribution` (default). |
 | `"MSE"`, `"MAE"`, `"HAM"` | Mean Squared / Absolute / Half-Absolute-Moment error. |
 | `"LASSO"`, `"RIDGE"` | Penalised regression objectives. |
-| `"ROLE"`, `"QUALE"` | Robust / quantile likelihood objectives (R). |
+| `"ROLE"` | Robust likelihood: a trimmed mean of the likelihood terms (`trim`). |
+| `"QUALE"` | Quantile likelihood (R only). |
+| a function | A user loss `loss(actual, fitted, B, xreg)` (R and Python). |
 
 ## `ic` — information criterion
 
 `"AIC"`, `"AICc"`, `"BIC"`, `"BICc"` are **selection criteria** (used by
-[[stepwise]] / [[CALM]]), not loss functions. `AICc` / `BICc` are the
-small-sample-corrected variants and are the defaults.
+[[stepwise]], [[CALM]] and [[AID]]), not loss functions. `AICc` / `BICc` are the
+small-sample-corrected variants; `AICc` is the default of all three.
 
 ## `lags` vs `lag` vs seasonal lag
 
 | Term | What it is | Where |
 |---|---|---|
 | `lags` (in [[EDA]] `stick`) | The seasonal **periodicities** of a series, e.g. `12` (monthly) or `c(24, 168)` (hourly). | `stick(y, lags=12)`. |
-| `lags` (in `xregExpander`) | The set of **lead/lag shifts** to apply to a regressor, e.g. `-1:1`. | [[manipulations]]. |
+| `lags` (in `xregExpander`) | The set of **lead/lag shifts** to apply to a regressor: negative for lags, positive for leads, e.g. `c(-1, 1)`. | [[manipulations]]. |
+| `k` (in `B()`) | One shift: positive for a lag, negative for a lead (the opposite sign of `xregExpander`'s `lags`). | [[manipulations]]. |
 | seasonal lag | General term for one repeating cycle length. | Prose. |
 
 ## `holdout` / `forecast` / `actual`
@@ -85,9 +88,10 @@ differ it is noted on the page. See [[R-Python-differences]].
 
 ## Naming case: `alm` vs `ALM`
 
-R uses `camelCase` functions (`alm`, `xregExpander`, `outlierdummy`); Python
-uses `snake_case` functions and `PascalCase` classes (`ALM`, `xreg_expander`,
-`outlier_dummy`). The full mapping is on [[Home]] under *Naming Conventions*.
+R uses `camelCase` or lower-case functions (`alm`, `xregExpander`, `outlierdummy`,
+`temporaldummy`); Python uses `snake_case` functions and `PascalCase` classes
+(`ALM`, `xreg_expander`, `outlier_dummy`, `temporal_dummy`). The full mapping is on
+[[Home]] under *Naming conventions*.
 
 ## `strength` and the STI components
 
@@ -95,6 +99,6 @@ In [[EDA]] (`stick`): `strength` is the share of total sum of squares
 explained by each component. **Seasonal**, **trend**, and **irregular**
 (the residual share) are the three STI components; their strengths sum to 1.
 
-## References
+## See also
 
-See [[Resources]] for the full reference list.
+- [[Resources]] — the reference list

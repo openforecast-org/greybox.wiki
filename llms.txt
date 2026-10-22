@@ -19,7 +19,7 @@ exists in Python but missing features compared to R.
 - [Glossary](https://github.com/openforecast-org/greybox/wiki/Glossary): disambiguation of overloaded terms (distribution values vs d/p/q/r functions, loss vs ic, lags meanings, R `$` vs Python `.`).
 - [Roadmap](https://github.com/openforecast-org/greybox/wiki/Roadmap): functionality that exists in R greybox but not in the Python port, partial ports, and the few Python-only items.
 - [R-Python-differences](https://github.com/openforecast-org/greybox/wiki/R-Python-differences): measured numerical parity, the remaining differences, the comparison test suite, and the interface differences.
-- [Installation](https://github.com/openforecast-org/greybox/wiki/Installation): install instructions for R (CRAN) and Python (PyPI).
+- [Installation](https://github.com/openforecast-org/greybox/wiki/Installation): install instructions for R (CRAN) and Python (PyPI), dependencies, and building from source.
 - [Resources](https://github.com/openforecast-org/greybox/wiki/Resources): academic references and DOIs.
 
 ## Core estimator
@@ -48,7 +48,7 @@ exists in Python but missing features compared to R.
 
 ## Feature engineering
 
-- [manipulations](https://github.com/openforecast-org/greybox/wiki/manipulations) — `xregExpander()`, `xregTransformer()`, `xregMultiplier()`, `temporalDummy()` / `xreg_expander()`, `xreg_transformer()`, `xreg_multiplier()`, `temporal_dummy()`. Stable. Variable transformation utilities.
+- [manipulations](https://github.com/openforecast-org/greybox/wiki/manipulations) — `xregExpander()`, `xregTransformer()`, `xregMultiplier()`, `temporaldummy()`, `B()`, `multipliers()` / `xreg_expander()`, `xreg_transformer()`, `xreg_multiplier()`, `temporal_dummy()`, `B()`, `multipliers()`. Stable. Lags and leads, transformations, cross-products, calendar dummies, the backshift and dynamic multipliers.
 
 ## R-only (Python port pending)
 

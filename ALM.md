@@ -416,6 +416,7 @@ model_ar.predict(np.ones((3, 1)), interval="prediction", level=0.9)
 # 2  8.153926  6.471261  9.836591
 ```
 
+<a id="distributed-lags"></a>
 ## Distributed lags
 
 An autoregressive distributed lag (ARDL) model combines the AR terms of `orders` with lags of a regressor made by the backshift function `B()` inside the formula. `multipliers()` then gives the dynamic multipliers of that regressor. Both functions, and the related `xregExpander()`, are documented on [[manipulations]].

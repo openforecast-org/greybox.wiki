@@ -2,7 +2,7 @@
 ---
 title: Installation
 slug: Installation
-summary: Install instructions for the R (CRAN) and Python (PyPI) greybox packages.
+summary: Install instructions for the R (CRAN) and Python (PyPI) greybox packages, their dependencies, and building from source.
 status: stable
 applies_to: [all]
 related: [Home, ALM]
@@ -11,122 +11,53 @@ related: [Home, ALM]
 
 # Installation
 
-This page provides detailed instructions for installing the Greybox package in both R and Python.
+## R
 
----
-
-## R Installation
-
-### From CRAN (Recommended)
-
-The easiest way to install Greybox in R is from CRAN:
+### From CRAN
 
 ```r
 install.packages("greybox")
-```
-
-To load the package:
-
-```r
 library(greybox)
 ```
 
-### From GitHub (Development Version)
-
-To install the latest development version from GitHub:
+### Development version from GitHub
 
 ```r
-# Install from GitHub
 remotes::install_github("openforecast-org/greybox")
 ```
 
-### R Requirements
+Building from source compiles C++ code through `Rcpp`, so it needs the R build tools (Rtools on Windows, the Xcode command-line tools on macOS).
 
-- R version 3.5.0 or higher
-- The following R packages are automatically installed as dependencies:
-  - `stats`
-  - `generics`
-  - `graphics`
-  - `utils`
-  - `pracma`
-  - `nloptr`
-  - `statmod`
-  - `zoo`
-  - `texreg`
-  - `xtable`
-  - `methods`
-  - `Rcpp` (LinkingTo)
+### Requirements
 
-### Verifying Installation
+- R 3.5.0 or higher.
+- Imports, installed automatically: `stats`, `generics` (>= 0.1.2), `graphics`, `utils`, `pracma`, `nloptr`, `statmod`, `zoo`, `texreg`, `xtable`, `methods`, `Rcpp` (also `LinkingTo`).
+- Suggested: `smooth` (>= 3.1.0), used by `xregExpander()` and `B()` to extrapolate the lags and leads (without it, the gaps take the first and last values); `foreach` with `doMC` or `doParallel` for `parallel=TRUE` in `calm()` and `ro()`.
 
-To verify that Greybox is installed correctly in R:
+### Check
 
 ```r
-# Check package version
 packageVersion("greybox")
 
-# Load the package
-library(greybox)
-
-# Get help
-?greybox
-```
-
-### Quick Start
-
-```r
-library(greybox)
-
-# Simple example with mtcars data
-data <- mtcars
-
-# Fit a model
-model <- alm(mpg ~ wt + disp + hp, data, distribution = "dnorm")
-
-# Get summary
+model <- alm(mpg ~ wt + disp + hp, mtcars, distribution="dnorm")
 summary(model)
-
-# Make predictions
-predictions <- predict(model)
 ```
 
-### Troubleshooting
+## Python
 
-#### Package installation fails
-
-If installation from CRAN fails, try:
-
-1. Update R to the latest version
-2. Install dependencies manually:
-```r
-install.packages(c("generics", "pracma", "nloptr", "statmod", "zoo", "texreg", "xtable"))
-```
-3. Try installing from GitHub:
-```r
-remotes::install_github("openforecast-org/greybox")
-```
-
----
-
-## Python Installation
-
-### From PyPI (Recommended)
-
-The easiest way to install Greybox in Python is from PyPI:
+### From PyPI
 
 ```bash
 pip install greybox
 ```
 
-### From GitHub (Development Version)
-
-To install the latest development version from GitHub:
+### Development version from GitHub
 
 ```bash
-pip install greybox @ git+https://github.com/openforecast-org/greybox.git#subdirectory=python
+pip install "git+https://github.com/openforecast-org/greybox.git#subdirectory=python"
 ```
 
-Or clone and install in editable mode:
+or, for an editable install:
 
 ```bash
 git clone https://github.com/openforecast-org/greybox.git
@@ -134,104 +65,41 @@ cd greybox/python
 pip install -e .
 ```
 
-### Python Requirements
+Installing from source compiles five C++ extensions with pybind11 (the densities, `dgamma`, `lowess`, `supsmu` and the latent variance of ALM), so it needs a C++17 compiler; `pybind11` is fetched automatically as a build requirement. The wheels on PyPI need no compiler.
 
-#### Minimum Requirements
+### Requirements
 
-| Package | Minimum Version |
-|---------|-----------------|
-| Python | 3.9+ |
+| Package | Minimum version |
+|---|---|
+| Python | 3.11 |
 | numpy | 1.20.0 |
 | scipy | 1.7.0 |
 | pandas | 1.3.0 |
 | nlopt | 2.7.0 |
+| matplotlib | 3.5 |
 
-Install optional dependencies:
+Optional: `smooth` (Python), used by `xreg_expander()` and `B()` to extrapolate the lags and leads, as in R; without it they fill the gaps with the first and last values. The development tools are in the `dev` extra: `pip install "greybox[dev]"`.
 
-```bash
-pip install greybox[dev]
-```
-
-### Verifying Installation
-
-To verify that Greybox is installed correctly in Python:
+### Check
 
 ```python
-# Check package version
-import greybox
-print(greybox.__version__)
+from importlib.metadata import version
+from greybox import ALM, formula, mtcars
 
-# Import main functions
-from greybox import ALM, stepwise, CALM
-from greybox.formula import formula
+print(version("greybox"))
 
-# Check help
-help(greybox)
-```
-
-### Quick Start (Python)
-
-```python
-from greybox.formula import formula
-from greybox.alm import ALM
-
-# Simple example
-data = {
-    'mpg': [21.0, 21.0, 22.8, 24.4, 19.2],
-    'wt': [2.62, 2.32, 2.32, 2.46, 2.32],
-    'disp': [160, 160, 108, 147, 141],
-    'hp': [110, 110, 93, 62, 123]
-}
-
-# Parse formula
-y, X = formula("mpg ~ wt + disp + hp", data)
-
-# Fit model
-model = ALM(distribution="dnorm")
-model.fit(X, y)
-
-# Get summary
+y, X = formula("mpg ~ wt + disp + hp", mtcars)
+model = ALM(distribution="dnorm").fit(X, y)
 print(model.summary())
-
-# Make predictions
-result = model.predict(X)
 ```
 
 ### Troubleshooting
 
-#### nlopt installation error
+- **A compiler error during `pip install`** means pip is building from source: either no wheel matches the platform and Python version, or the install is from GitHub. Install a C++17 compiler (`build-essential` on Debian/Ubuntu, the Xcode command-line tools on macOS, the MSVC build tools on Windows), or use a Python version with a published wheel.
+- **`nlopt` fails to install**: `nlopt` ships wheels for the common platforms; `pip install --no-cache-dir nlopt` retries without a stale cached build.
 
-If you encounter issues installing nlopt, you may need to install the nlopt development libraries:
+## See also
 
-**Ubuntu/Debian:**
-```bash
-sudo apt-get install libnlopt-dev
-```
-
-**macOS:**
-```bash
-brew install nlopt
-```
-
-**Windows:**
-nlopt should install automatically via pip. If issues persist, try:
-```bash
-pip install --no-cache-dir nlopt
-```
-
-#### Import errors
-
-If you encounter import errors, make sure all dependencies are installed:
-
-```bash
-pip install numpy scipy pandas nlopt
-```
-
----
-
-## Related Pages
-
-- [[Home]] - Main documentation page
-- [[ALM]] - Advanced Linear Model documentation
-- [[stepwise]] - Stepwise regression
-- [[distributions]] - Supported distributions
+- [[Home]] — function index and quick start
+- [[ALM]] — the core estimator
+- [[R-Python-differences]] — how closely the two implementations agree
