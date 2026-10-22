@@ -19,7 +19,7 @@ collected here so individual pages can link rather than repeat them.
 - Svetunkov, I. (2023). *Statistics for Business Analytics*. Online:
   [https://openforecast.org/sba/](https://openforecast.org/sba/). The primary
   companion text for greybox.
-- Svetunkov, I. (2022). *Forecasting and Analytics with the Augmented Dynamic
+- Svetunkov, I. (2023). *Forecasting and Analytics with the Augmented Dynamic
   Adaptive Model (ADAM)*. Chapman and Hall/CRC. Online:
   [https://openforecast.org/adam/](https://openforecast.org/adam/).
 - Burnham, K.P. and Anderson, D.R. (2002). *Model Selection and Multimodel
@@ -72,6 +72,17 @@ collected here so individual pages can link rather than repeat them.
   analysis and review. *International Journal of Forecasting*, 16(4),
   pp.437-450. Background for [[rolling_origin]].
 
+## Comparison of methods ([[RMCB]])
+
+- Demšar, J. (2006). Statistical Comparisons of Classifiers over Multiple Data
+  Sets. *Journal of Machine Learning Research*, 7, pp.1-30.
+  [https://www.jmlr.org/papers/volume7/demsar06a/demsar06a.pdf](https://www.jmlr.org/papers/volume7/demsar06a/demsar06a.pdf)
+- Newey, W.K. and West, K.D. (1994). Automatic lag selection in covariance
+  matrix estimation. *Review of Economic Studies*, 61(4), pp.631-653. Basis of
+  the `correction="hac"` bandwidth.
+- Svetunkov, I. (2018). greybox 0.3.0 — what's new.
+  [https://openforecast.org/2018/08/07/greybox-0-3-0-whats-new/](https://openforecast.org/2018/08/07/greybox-0-3-0-whats-new/)
+
 ## Smoothers ([[Smoothers]])
 
 - Cleveland, W.S. (1979). Robust Locally Weighted Regression and Smoothing
@@ -87,6 +98,11 @@ collected here so individual pages can link rather than repeat them.
 - Svetunkov, I. and Sroginis, A. (2025). Why do zeroes happen? A model-based
   approach for demand classification. arXiv:2504.05894.
   [doi:10.48550/arXiv.2504.05894](https://doi.org/10.48550/arXiv.2504.05894).
+
+## Distributions ([[distributions]])
+
+- Loader, C. (2000). Fast and accurate computation of binomial probabilities.
+  Technical report. The saddle-point form used by `dgamma`.
 
 ## Diagnostics
 
