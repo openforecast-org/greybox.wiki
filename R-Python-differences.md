@@ -42,7 +42,7 @@ Every example on the wiki pages is run in both languages, on identical data (wri
 | Error measures | [[measures]], `measures()` | All 16 identical to 4 decimals |
 | Rolling-origin forecasts and holdouts | [[rolling_origin]] | Same to the printed digits |
 | `dgamma`, `dnorm`, `dlnorm` log-densities | [[distributions]]: 2000 random arguments each | Bit-identical |
-| `supsmu()`, `lowess()` without ties | [[Smoothers]] | Bit-identical, including `supsmu()` with tied `x` |
+| `supsmu()`, `lowess()`, with and without tied `x` | [[Smoothers]] | Bit-identical |
 | STI strengths | [[EDA]]: `AirPassengers` | `0.1061`, `0.8613`, `0.0326` in both |
 | RMCB means, intervals, p-values | [[RMCB]]: `tukey`, `dnorm`, `dlnorm`, `dlaplace` | Same to 6 decimals |
 
@@ -50,7 +50,6 @@ Every example on the wiki pages is run in both languages, on identical data (wri
 
 | Item | Difference | See |
 |---|---|---|
-| `lowess()` with tied `x` | Up to 1.3e-15 from R on 73 of 80 fitted values. | [[Smoothers]] |
 | RMCB with a general `alm()` | The means and p-value match, but the interval widths can differ: R bootstraps the covariance matrix when the Hessian is inaccurate, Python always uses the Hessian. | [[RMCB]] |
 | Random draws | `r*()` functions use NumPy's / SciPy's generators, so a seed does not reproduce R's draws. Examples that need random data generate it in R. | [[distributions]] |
 | Column names of lags | Python names a lag `B(x,1)`, R `B(x, 1)`. | [[manipulations]] |

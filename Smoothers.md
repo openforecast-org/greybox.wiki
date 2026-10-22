@@ -228,9 +228,9 @@ Measured with R 4.6.1 and Python 3.14.4 (greybox 1.0.11), on the inputs written 
 | `supsmu(x, y)`, `supsmu(x, y, span=0.3)` | bit-identical |
 | `supsmu()` with tied `x` (80 points, 50 unique), default and `bass=5` | bit-identical, the same 50 unique `x` |
 | `lowess(x, y, f=0.4)` | bit-identical |
-| `lowess()` with tied `x` | differs from R by up to 1.3e-15 (73 of 80 values differ in the last bits) |
+| `lowess()` with tied `x` | bit-identical |
 
-R's `lowest()` computes the weighted spread of `x` as `w[j]*fsquare(x[j]-a)`, i.e. `w * (d*d)`. The Python port keeps that grouping: `(w*d)*d` rounds differently, and each robustness iteration recomputes the weights from the previous residuals, so a one-ULP difference compounds over the passes.
+R's `lowest()` computes the weighted spread of `x` as `w[j]*fsquare(x[j]-a)`, i.e. `w * (d*d)`. The Python port keeps that grouping: `(w*d)*d` rounds differently, and each robustness iteration recomputes the weights from the previous residuals, so a one-ULP difference compounds over the passes. The native code also keeps R's `order(x)` of the tied `x` values (a stable sort), because a permuted tie changes the order of the sums.
 
 `smooth`'s `msdecompose` takes the initial level and trend of every ADAM model from a smoothed series, so a ULP in `lowess` becomes a different starting point of the optimiser in `smooth`.
 
@@ -252,7 +252,7 @@ v = np.fromfile("sm.bin"); x, y, xt, yt = v[:60], v[60:120], v[120:200], v[200:]
 r = np.fromfile("smr.bin")
 p = np.concatenate([lowess(x, y, f=0.4)["y"], supsmu(x, y)["y"], supsmu(xt, yt)["y"],
                     supsmu(xt, yt, bass=5)["y"], lowess(xt, yt)["y"]])
-np.abs(p - r)[:220].max(), np.abs(p - r)[220:].max()   # 0.0, 1.3e-15
+np.abs(p - r)[:220].max(), np.abs(p - r)[220:].max()   # 0.0, 0.0
 ```
 
 ## References

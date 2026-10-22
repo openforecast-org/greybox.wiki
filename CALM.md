@@ -191,7 +191,14 @@ result.predict(new_data, interval="prediction", level=0.95)
 # 2  5.131602  3.338352  6.924852
 ```
 
-`predict()` takes the new regressors by name (a DataFrame or dict), or a NumPy design matrix with the intercept column.
+`predict()` takes the new regressors by name (a DataFrame or dict), or a design matrix, e.g. the one from `formula()` (its `(Intercept)` column is ignored, as R's `model.frame()` does):
+
+```python
+from greybox import formula
+
+X = formula("y ~ x1 + x2 + x3", new_data.assign(y=0.0), return_type="X")
+result.predict(X, interval="prediction", level=0.95)    # the same three rows as above
+```
 
 With the default `bruteforce=FALSE`, stepwise selects all three regressors here, so both languages return the same combination as above.
 

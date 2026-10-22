@@ -85,7 +85,7 @@ MPE and MAPE are fractions, not percentages, in both languages.
 | sCE | `sum(e) / scale` | `sCE()` | `sce()` |
 | sPIS | `sum(cumsum(-e)) / scale` | `sPIS()` | `spis()` |
 
-The scale is the caller's: typically `mean(abs(diff(insample)))` for MASE and SAME, `mean(diff(insample)^2)` for RMSSE, and the in-sample mean for sCE and sPIS. sMSE expects an already squared scale, e.g. `mean(insample)^2`. R requires `scale`. Python makes it optional in `mase()`, `rmsse()` and `same()`, where it defaults to the mean absolute (squared) difference of the **holdout**, not of the in-sample data; `smse()`, `sce()` and `spis()` require it.
+The scale is the caller's: typically `mean(abs(diff(insample)))` for MASE and SAME, `mean(diff(insample)^2)` for RMSSE, and the in-sample mean for sCE and sPIS. sMSE expects an already squared scale, e.g. `mean(insample)^2`. Both languages require `scale` (Python raises a `TypeError` without it) in `mase()`, `rmsse()`, `same()`, `smse()`, `sce()` and `spis()`.
 
 ### Relative measures
 
@@ -192,7 +192,6 @@ g.spis(holdout, forecast, insample.mean())                  # -0.1744186
 g.rmae(holdout, forecast, benchmark)                        # 0.175
 g.gmrae(holdout, forecast, benchmark)                       # 0.1710741
 g.mre(holdout, forecast)                                    # (0.4+0.4242640687j)
-g.mase(holdout, forecast)                                   # 0.4666667: the scale of the holdout
 
 lower, upper = forecast - 1.5, forecast + 1.5
 g.mis(holdout, lower, upper, level=0.95)                    # 3.0
