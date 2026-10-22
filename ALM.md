@@ -2,14 +2,18 @@
 ---
 title: ALM — Augmented Linear Model
 slug: ALM
-summary: Core regression estimator supporting 26 distributions and 7 loss functions: alm (R) / ALM (Python).
+summary: Regression estimated by likelihood or another loss, with 25 distributions in R (26 in Python), an occurrence part, a scale model and AR/I terms: alm (R) / ALM (Python).
 status: stable
 applies_to: [r, python]
-related: [Home, stepwise, CALM, distributions, measures, diagnostics]
+related: [Home, stepwise, CALM, distributions, measures, diagnostics, manipulations]
 ---
 -->
 
 # ALM — Augmented Linear Model
+
+The Augmented Linear Model (`alm()` in R, `ALM` in Python) is the core estimator of greybox. It is a regression whose parameters are estimated by maximising the likelihood of a chosen distribution or by minimising another loss, which covers continuous, positive, bounded, count and binary responses. It can also include an occurrence part (for responses with zeros), a model for the scale, and autoregressive and integrated terms of the response.
+
+R uses the formula interface: `alm(y ~ x1 + x2, data, distribution="dnorm")`. Python follows scikit-learn: `ALM(distribution="dnorm").fit(X, y)`, with `formula()` turning an R-style formula and a DataFrame into `(y, X)`.
 
 ## Function signatures
 
@@ -17,14 +21,24 @@ related: [Home, stepwise, CALM, distributions, measures, diagnostics]
 
 ```r
 alm(formula, data, subset, na.action,
-    distribution=c(                   "dnorm","dlaplace","ds","dgnorm","dlogis","dt","dalaplace",
+    distribution=c("dnorm","dlaplace","ds","dgnorm","dlogis","dt","dalaplace",
                    "dlnorm","dllaplace","dls","dlgnorm","dbcnorm",
-                   "dinvgauss","dgamma","dexp","dfnorm","drectnorm",
-                   "dpois","dnbinom","dbinom","dgeom","dbeta","dlogitnorm",
+                   "dinvgauss","dgamma","dexp",
+                   "dfnorm","drectnorm",
+                   "dpois","dnbinom","dbinom","dgeom",
+                   "dbeta","dlogitnorm",
                    "plogis","pnorm"),
     loss=c("likelihood","MSE","MAE","HAM","LASSO","RIDGE","ROLE","QUALE"),
     occurrence=c("none","plogis","pnorm"),
-    scale=NULL, orders=c(0,0,0), parameters=NULL, fast=FALSE, ...)
+    scale=NULL,
+    orders=c(0,0,0),
+    parameters=NULL, fast=FALSE, ...)
+
+predict.alm(object, newdata=NULL, interval=c("none", "confidence", "prediction"),
+            level=0.95, side=c("both","upper","lower"),
+            occurrence=NULL, ...)
+
+forecast.alm(object, newdata=NULL, h=NULL, ...)
 ```
 
 ### Python
@@ -38,598 +52,474 @@ class ALM:
         occurrence="none",
         scale_formula=None,
         orders=(0, 0, 0),
-        alpha=None, shape=None, lambda_bc=None, size=None, nu=None,
-        trim=0.0, lambda_l1=None, lambda_l2=None,
-        nlopt_kargs=None, verbose=0,
+        alpha=None,
+        shape=None,
+        lambda_bc=None,
+        size=None,
+        nu=None,
+        trim=None,
+        lambda_l1=None,
+        lambda_l2=None,
+        nlopt_kargs=None,
+        verbose=0,
     ): ...
 
-    def fit(self, X, y): ...
-    def predict(self, X=None, interval=None, level=0.95, side="both"): ...
+    def fit(self, X, y, formula=None, feature_names=None): ...
+
+    def predict(
+        self,
+        X: np.ndarray | None = None,
+        interval: Literal["none", "confidence", "prediction"] = "none",
+        level: float | list[float] = 0.95,
+        side: Literal["both", "upper", "lower"] = "both",
+        occurrence: ArrayLike | None = None,
+    ) -> PredictionResult: ...
 ```
 
-## Overview
+## Parameters
 
-The Augmented Linear Model (`alm` in R, `ALM` in Python) is the core estimator in greybox. It extends the standard linear model by supporting 26 distributions and 7 loss functions, enabling regression for a wide variety of data types — continuous, count, binary, bounded, and zero-inflated.
+| Parameter | R | Python | Default | Description |
+|---|---|---|---|---|
+| Formula | `formula` | — | — | `y ~ x1 + x2`. Python builds `(y, X)` with `formula()` and passes them to `fit()`; `fit(formula=)` stores the formula string. |
+| Data | `data` | `X`, `y` of `fit()` | — | R: a data frame or matrix. Python: the design matrix and the response. |
+| Feature names | — | `feature_names` of `fit()` | `None` | Names of the columns of `X` when it is an array. |
+| Subset / NA action | `subset`, `na.action` | — | — | R only; subset the data before calling `fit()` in Python. |
+| Distribution | `distribution` | `distribution` | `"dnorm"` | See [Distributions](#distributions). |
+| Loss | `loss` | `loss` | `"likelihood"` | See [Loss functions](#loss-functions). |
+| Occurrence | `occurrence` | `occurrence` | `"none"` | `"none"`, `"plogis"`, `"pnorm"`, or a fitted occurrence model (`alm` / `ALM`). R also accepts a formula. With an occurrence part, the model is estimated in two steps: occurrence, then the sizes on the non-zero observations. |
+| Scale model | `scale` | `scale_formula` | `NULL` / `None` | Regressors of the scale, with a log link. R: a formula. Python: a one-sided formula string (`"~ x1 + x2"`), the design matrix of the scale, or a `ScaleModel` from `sm()`. Needs `loss="likelihood"`. |
+| ARIMA orders | `orders` | `orders` | `c(0,0,0)` / `(0, 0, 0)` | (p, d, q) of the response. Only AR and I are supported; `q` must be 0. |
+| Parameters | `parameters` | — | `NULL` | R only: a vector of parameters to use instead of estimating them. |
+| Fast mode | `fast` | — | `FALSE` | R only: skips the checks of variability and multicollinearity of the regressors. |
+| ALaplace level | `alpha` (`...`) | `alpha` | estimated | Quantile level of `dalaplace`. |
+| Shape | `shape` (`...`) | `shape` | estimated | Shape of `dgnorm` and `dlgnorm`. |
+| Box-Cox lambda | `lambdaBC` (`...`) | `lambda_bc` | estimated | Box-Cox parameter of `dbcnorm`. |
+| Size | `size` (`...`) | `size` | estimated | Size of the Negative Binomial. The size of the Binomial is always the number of distinct values of `y` minus one. |
+| Degrees of freedom | `nu` (`...`) | `nu` | estimated | Degrees of freedom of `dt` (and `dchisq` in Python). |
+| Trim | `trim` (`...`) | `trim` | `0.05` / `None` (= 0.05) | Share of the sample trimmed by `loss="ROLE"`. |
+| Shrinkage | `lambda` (`...`) | `lambda_l1` (LASSO), `lambda_l2` (RIDGE) | `0` with a warning | Strength of shrinkage between 0 and 1. R uses one `lambda` for LASSO, RIDGE and QUALE. |
+| Fisher information | `FI` (`...`) | — | `FALSE` | R: return `$FI`. |
+| Optimiser settings | `B`, `algorithm`, `maxeval`, … (`...`) | `nlopt_kargs` (dict) | see [Optimiser](#optimiser) | |
+| Verbosity | `print_level` (`...`) | `verbose` | `0` | |
 
-In **R**, `alm()` follows R's formula-based interface: `alm(y ~ x1 + x2, data, distribution="dnorm")`.
+<a id="distributions"></a>
+## Distributions
 
-In **Python**, `ALM` follows the scikit-learn estimator pattern: construct with `ALM(distribution="dnorm")`, then call `model.fit(X, y)`. The formula module converts R-style formulas to design matrices.
+R `alm()` accepts 25 distributions. Python `ALM` accepts the same 25 plus `dchisq`. The location `mu` is linked to the regressors `X B` as shown.
+
+| Code | Name | Location | Extra parameter | R | Python |
+|---|---|---|---|---|---|
+| `dnorm` | Normal | `X B` | — | Yes | Yes |
+| `dlaplace` | Laplace | `X B` | — | Yes | Yes |
+| `ds` | S | `X B` | — | Yes | Yes |
+| `dgnorm` | Generalised Normal | `X B` | `shape` | Yes | Yes |
+| `dlogis` | Logistic | `X B` | — | Yes | Yes |
+| `dt` | Student's t | `X B` | `nu` | Yes | Yes |
+| `dalaplace` | Asymmetric Laplace | `X B` | `alpha` | Yes | Yes |
+| `dlnorm` | Log-Normal | `X B` on `log(y)` | — | Yes | Yes |
+| `dllaplace` | Log-Laplace | `X B` on `log(y)` | — | Yes | Yes |
+| `dls` | Log-S | `X B` on `log(y)` | — | Yes | Yes |
+| `dlgnorm` | Log-Generalised Normal | `X B` on `log(y)` | `shape` | Yes | Yes |
+| `dbcnorm` | Box-Cox Normal | `X B` on the Box-Cox transform | `lambdaBC` / `lambda_bc` | Yes | Yes |
+| `dinvgauss` | Inverse Gaussian | `exp(X B)` | — | Yes | Yes |
+| `dgamma` | Gamma | `exp(X B)` | — | Yes | Yes |
+| `dexp` | Exponential | `exp(X B)` | — | Yes | Yes |
+| `dchisq` | Chi-squared | `(X B)^2` | `nu` | — | Yes |
+| `dfnorm` | Folded Normal | `X B` | — | Yes | Yes |
+| `drectnorm` | Rectified Normal | `X B` | — | Yes | Yes |
+| `dpois` | Poisson | `exp(X B)` | — | Yes | Yes |
+| `dnbinom` | Negative Binomial | `exp(X B)` | `size` | Yes | Yes |
+| `dbinom` | Binomial | `exp(X B)` | `size` (from the data) | Yes | Yes |
+| `dgeom` | Geometric | `exp(X B)` | — | Yes | Yes |
+| `dbeta` | Beta | `exp(X B)` for each of the two shapes | — | Yes | Yes |
+| `dlogitnorm` | Logit-Normal | `X B` on `logit(y)` | — | Yes | Yes |
+| `plogis` | Logistic CDF (binary response) | `X B` | — | Yes | Yes |
+| `pnorm` | Normal CDF (binary response) | `X B` | — | Yes | Yes |
+
+`dbeta` estimates two sets of parameters, one for each shape. The densities themselves are described on [[distributions]].
+
+<a id="loss-functions"></a>
+## Loss functions
+
+| Loss | Description | R | Python |
+|---|---|---|---|
+| `likelihood` | Maximum likelihood of `distribution` (default). | Yes | Yes |
+| `MSE` | Mean Squared Error. | Yes | Yes |
+| `MAE` | Mean Absolute Error. | Yes | Yes |
+| `HAM` | Half Absolute Moment. | Yes | Yes |
+| `LASSO` | MSE with an L1 penalty on the parameters, divided by the standard deviations of the regressors. | `lambda` | `lambda_l1` |
+| `RIDGE` | MSE with an L2 penalty, likewise. | `lambda` | `lambda_l2` |
+| `ROLE` | RObust Likelihood Estimator: the likelihood with a trimmed mean of its terms. | `trim` | `trim` |
+| `QUALE` | QUAntile Likelihood Estimator: minimises a quantile of the likelihood terms. | `lambda` | — |
+| custom | A function `loss(actual, fitted, B, xreg)` returning the value to minimise. | Yes | Yes |
+
+`QUALE` is R only (see [[Roadmap]]).
 
 ## Usage
 
 ### R
+
 ```r
 library(greybox)
 
-# Fit model
 model <- alm(mpg ~ ., mtcars, distribution="dlnorm", subset=c(1:30))
 summary(model)
 
-# Predict
 predict(model, newdata=tail(mtcars, 2), interval="prediction", level=c(0.9,0.95))
+#          Mean Lower bound (5%) Lower bound (2.5%) Upper bound (95%)
+# [1,] 12.72061         9.225253           8.674573          17.54032
+# [2,] 23.72897        19.264306          18.510198          29.22835
+#      Upper bound (97.5%)
+# [1,]            18.65381
+# [2,]            30.41912
 ```
 
 ### Python
+
 ```python
-import numpy as np
 from greybox import ALM, formula, mtcars
 
-# Parse formula and fit model
 y_vec, X_mat = formula("mpg ~ .", mtcars.head(30))
 model = ALM(distribution="dlnorm")
 model.fit(X_mat, y_vec)
 print(model.summary())
 
-# Predict
 _, X_new = formula("mpg ~ .", mtcars.tail(2))
-model.predict(X_new, interval="prediction", level=[0.9,0.95])
+model.predict(X_new, interval="prediction", level=[0.9, 0.95])
+#         mean    lower_0    lower_1    upper_0    upper_1
+# 0  12.720608   9.225253   8.674573  17.540319  18.653815
+# 1  23.728968  19.264306  18.510198  29.228353  30.419119
 ```
 
-## Parameters
+The estimates, standard errors and information criteria of the two are the same (AICc 165.5955).
 
-### Parameters
+## Fitted model
 
-| Parameter | R | Python | Type | Default | Description |
-|-----------|---|--------|------|---------|-------------|
-| Formula | `formula` | — | formula | — | R formula, e.g. `y ~ x1 + x2`; in Python use `formula()` to get X, y |
-| Data | `data` | — | data.frame | — | Data containing the variables; in Python pass X, y directly |
-| Subset | `subset` | — | vector | `NULL` | Subset of observations to use |
-| NA action | `na.action` | — | function | — | How to handle NAs |
-| Distribution | `distribution` | `distribution` | str | `"dnorm"` | Distribution (see Distributions table) |
-| Loss | `loss` | `loss` | str | `"likelihood"` | Loss function (see Loss Functions table) |
-| Occurrence | `occurrence` | `occurrence` | str | `"none"` | Occurrence model: `"none"`, `"plogis"`, `"pnorm"` |
-| Scale formula | `scale` | `scale_formula` | formula / array-like | `NULL` / `None` | Scale model formula |
-| ARIMA orders | `orders` | `orders` | vector / tuple | `c(0,0,0)` / `(0,0,0)` | ARIMA orders (p, d, q); MA (q) not implemented, must be 0 |
-| Initial params | `parameters` | — | vector | `NULL` | Initial parameter values |
-| Fast mode | `fast` | — | logical | `FALSE` | OLS fast estimation; not implemented in Python |
-| Alpha | `alpha` (via `...`) | `alpha` | float | `NULL` / `None` | Asymmetric Laplace quantile level (0–1) |
-| Shape | `shape` (via `...`) | `shape` | float | `NULL` / `None` | Generalized Normal shape parameter |
-| Box-Cox lambda | `lambdaBC` (via `...`) | `lambda_bc` | float | `NULL` / `None` | Box-Cox lambda (0–1) |
-| Size | `size` (via `...`) | `size` | float | `NULL` / `None` | Negative Binomial / Binomial size |
-| Nu | `nu` (via `...`) | `nu` | float | `NULL` / `None` | Student's t / Chi-squared degrees of freedom |
-| Trim | — | `trim` | float | `0.0` | Trim proportion for ROLE loss |
-| L1 lambda | — | `lambda_l1` | float | `None` | L1 regularization weight (LASSO) |
-| L2 lambda | — | `lambda_l2` | float | `None` | L2 regularization weight (RIDGE) |
-| Optimizer | — | `nlopt_kargs` | dict | `{}` | Optimizer settings (see Optimizer section) |
-| Verbosity | — | `verbose` | int | `0` | Verbosity level |
+### Elements
 
-## Distributions
+| Element | R | Python | Description |
+|---|---|---|---|
+| Parameters | `coefficients`, `coef()` | `coefficients` | All the estimated parameters, intercept first. |
+| Slopes / intercept | — | `coef`, `intercept_` | Python only: `coef` excludes the intercept, which is in `intercept_`. |
+| All optimised values | `B` | `B_` | The optimised vector, the extra parameter of the distribution first. |
+| Fitted values | `fitted`, `fitted()` | `fitted`, `fitted_values_` | |
+| Residuals | `residuals`, `residuals()` | `residuals`, `residuals_` | |
+| Location | `mu` | `mu_` | The location parameter of the distribution. |
+| Scale | `scale` | `scale` | The variance σ² for `dnorm`, `dlnorm` (of `log(y)`), `dbcnorm`, `dlogitnorm`, `dfnorm` and `drectnorm`; the scale otherwise. A scale model when one was estimated. |
+| Scale model | `scale` (class `"scale"`) | `scale_model` | |
+| Occurrence model | `occurrence` | `occurrence_` | The fitted occurrence model, if any. |
+| Actuals | `data[,1]`, `actuals()` | `actuals`, `data` | |
+| Distribution / loss | `distribution`, `loss` | `distribution_`, `loss_` | |
+| Loss value | `lossValue` | `loss_value` | |
+| Log-likelihood | `logLik` | `loglik`, `log_lik` | |
+| Degrees of freedom | `df`, `df.residual`, `rank` | `df_`, `df_residual_`, `rank_` | |
+| Extra parameters | `other` | `other_` | `alpha`, `shape`, `nu`, `size`, … |
+| Fisher information | `FI` (with `FI=TRUE`) | — | |
+| Optimiser output | `res` | `nlopt_result_`, `n_iter_` | |
+| Time elapsed | `timeElapsed` | `time_elapsed` | |
+| ARIMA | — | `arima_string_`, `arima_polynomial_` | Python only: e.g. `"ARIMA(1,0,0)"` and the AR+I polynomial keyed by the lag names. |
+| Call, terms | `call`, `terms`, `xlevels`, `subset` | `formula` | |
 
-All 26 distributions supported by ALM:
+### Methods
 
-### Continuous (location-scale)
+| Method | R | Python |
+|---|---|---|
+| Summary | `summary(model, level=0.95, bootstrap=FALSE)` | `model.summary(level=0.95, bootstrap=False)` |
+| Prediction | `predict(model, newdata, interval, level, side, occurrence)` | `model.predict(X, interval, level, side, occurrence)` |
+| Forecast | `forecast(model, newdata=NULL, h=NULL)` | `model.predict(X)` |
+| Confidence intervals | `confint(model, parm, level=0.95, bootstrap=FALSE)` | `model.confint(parm, level=0.95, bootstrap=False)` |
+| Covariance matrix | `vcov(model, bootstrap=FALSE)` | `model.vcov(bootstrap=False)` |
+| Information criteria | `AIC()`, `AICc()`, `BIC()`, `BICc()` | `aic`, `aicc`, `bic`, `bicc` |
+| Log-likelihood | `logLik(model)` | `model.loglik` |
+| Number of observations / parameters | `nobs()`, `nparam()` | `nobs`, `nparam`, `n_param` |
+| Scale and sigma | `extractScale()`, `extractSigma()`, `sigma()` | `extract_scale()`, `extract_sigma()`, `sigma` |
+| Diagnostics | `hatvalues()`, `rstandard()`, `rstudent()`, `cooks.distance()` | `hatvalues()`, `rstandard()`, `rstudent()` |
+| Diagnostic plots | `plot(model, which=c(1,2,4,6))` | `model.plot(which=(1, 2, 4, 6))` |
+| Dynamic multipliers | `multipliers(model, parm, h=10)` | `multipliers(model, parm, h=10)`, `model.multipliers(parm, h=10)` |
+| Point likelihood | `pointLik(model)` | `point_lik(model)` |
+| Bootstrap of parameters | `coefbootstrap(model)` | `coefbootstrap(model)` |
+| Scale model | `sm(model, formula)`, `implant(model, scale)` | `sm(model, formula)`, `implant(model, scale)` |
+| Outliers | `outlierdummy(model)` | `outlier_dummy(model)` |
+| sklearn interface | — | `get_params()`, `set_params()`, `score(X, y, metric)` |
 
-| Code | Name | Link | Extra Param | Use Case |
-|------|------|------|-------------|----------|
-| `dnorm` | Normal | identity | — | General continuous data |
-| `dlaplace` | Laplace | identity | — | Heavy-tailed, robust to outliers |
-| `ds` | S (half-Laplace) | identity | — | Light-tailed data |
-| `dgnorm` | Generalized Normal | identity | `shape` | Flexible tail weight |
-| `dlogis` | Logistic | identity | — | Heavy tails, symmetric |
-| `dt` | Student's t | identity | `nu` | Heavy tails, small samples |
-| `dalaplace` | Asymmetric Laplace | identity | `alpha` | Quantile regression |
+### Predictions
 
-### Log-transformed continuous
+R `predict()` returns a list of class `"predict.greybox"` with `model`, `mean`, `lower`, `upper`, `level`, `newdata`, `variances`, `newdataProvided`, `location`, `scale` and `distribution`.
 
-| Code | Name | Link | Extra Param | Use Case |
-|------|------|------|-------------|----------|
-| `dlnorm` | Log-Normal | identity (log scale) | — | Positive, right-skewed data |
-| `dllaplace` | Log-Laplace | identity (log scale) | — | Positive, heavy-tailed |
-| `dls` | Log-S | identity (log scale) | — | Positive, light-tailed |
-| `dlgnorm` | Log-Generalized Normal | identity (log scale) | `shape` | Positive, flexible tails |
+Python `predict()` returns a `PredictionResult` with the same slots (`newdata_provided` for `newdataProvided`), plus `side`, `interval` and `occurrence`, its `plot()` method (R's `plot.predict.greybox()`), and `to_dataframe()`. It prints as a DataFrame: `mean`, then `lower`/`upper`, or `lower_0`, `upper_0`, … for several levels. `columns`, `shape`, `index`, `values`, `len()` and `pred["mean"]` read the DataFrame.
 
-### Bounded / special continuous
-
-| Code | Name | Link | Extra Param | Use Case |
-|------|------|------|-------------|----------|
-| `dfnorm` | Folded Normal | identity | — | Absolute/non-negative data |
-| `drectnorm` | Rectified Normal | identity | — | Zero-inflated non-negative |
-| `dbcnorm` | Box-Cox Normal | identity | `lambda_bc` | Non-normal, power transform |
-| `dlogitnorm` | Logit-Normal | identity (logit scale) | — | Data in (0, 1) |
-| `dbeta` | Beta | identity | — | Data in (0, 1), two-part model |
-
-### Non-negative continuous (log-link)
-
-| Code | Name | Link | Extra Param | Use Case |
-|------|------|------|-------------|----------|
-| `dinvgauss` | Inverse Gaussian | log | — | Positive, right-skewed |
-| `dgamma` | Gamma | log | — | Positive, right-skewed |
-| `dexp` | Exponential | log | — | Time between events |
-
-### Discrete (log-link)
-
-| Code | Name | Link | Extra Param | Use Case |
-|------|------|------|-------------|----------|
-| `dpois` | Poisson | log | — | Count data (mean ≈ variance) |
-| `dnbinom` | Negative Binomial | log | `size` | Overdispersed count data |
-| `dbinom` | Binomial | log | — | Binary count data |
-| `dgeom` | Geometric | log | — | Trials until first success |
-| `dchisq` | Chi-squared | squared | `nu` | Sum of squared normals |
-
-### Binary / occurrence
-
-| Code | Name | Link | Extra Param | Use Case |
-|------|------|------|-------------|----------|
-| `plogis` | Logistic CDF | logistic | — | Binary classification |
-| `pnorm` | Normal CDF (probit) | probit | — | Binary classification |
-
-## Loss Functions
-
-| Loss | Description |
-|------|-------------|
-| `likelihood` | Maximum likelihood estimation (default) |
-| `MSE` | Mean Squared Error |
-| `MAE` | Mean Absolute Error |
-| `HAM` | Half Absolute Moment |
-| `LASSO` | Likelihood + L1 penalty (`lambda_l1`) |
-| `RIDGE` | Likelihood + L2 penalty (`lambda_l2`) |
-| `ROLE` | Robust Likelihood Estimation (trimmed, `trim`) |
-
-## Attributes / Return Values
-
-### Attributes
-
-| Attribute | R | Python | Type | Description |
-|-----------|---|--------|------|-------------|
-| Coefficients | `coefficients` | `coefficients` / `coef` | ndarray | Estimated coefficients |
-| Intercept | — | `intercept_` | float | Intercept value |
-| Fitted values | `fitted.values` / `fitted` | `fitted` | ndarray | Fitted values |
-| Residuals | `residuals` | `residuals` | ndarray | Model residuals |
-| Actuals | — | `actuals` / `data` | ndarray | Original response values |
-| Location (mu) | `mu` | — | ndarray | Location parameter values (identity-link: same as fitted) |
-| Scale | `scale` | `scale` | float | Scale parameter |
-| Sigma | — | `sigma` | float | Residual standard error |
-| Log-likelihood | `logLik` | `loglik` / `log_lik` | float | Log-likelihood |
-| AIC | — | `aic` | float | Akaike Information Criterion |
-| AICc | — | `aicc` | float | Corrected AIC |
-| BIC | — | `bic` | float | Bayesian Information Criterion |
-| BICc | — | `bicc` | float | Corrected BIC |
-| Loss value | `lossValue` | `loss_value` | float | Final loss function value |
-| Time elapsed | `timeElapsed` | `time_elapsed` | float | Computation time (seconds) |
-| Residual df | `df.residual` | `df_residual_` | int | Residual degrees of freedom |
-| Model df | `df` | — | int | Model degrees of freedom |
-| Distribution | `distribution` | `distribution_` | str | Distribution name |
-| Loss type | `loss` | `loss_` | str | Loss function name |
-| Observations | — | `nobs` | int | Number of observations |
-| Parameters | — | `nparam` / `n_param` | int / dict | Number of parameters; `n_param` returns `{"number": nparam, "df": df_residual}` |
-| Formula | — | `formula` | str | Formula string (if provided) |
-| Extra params | `other` | `other_` | dict | Extra parameter values (alpha, shape, etc.) |
-| Fisher info | `FI` | — | matrix | Fisher Information matrix |
-| ARIMA polynomial | — | `arima_polynomial_` | dict or None | AR+I polynomial coefficients keyed by lag name; `None` if no ARIMA |
-| ARIMA string | — | `arima_string_` | str or None | Human-readable ARIMA order string, e.g. `"ARIMA(1,0,0)"`; `None` if no ARIMA |
-
-## Methods
-
-| Method | R | Python | Description |
-|--------|---|--------|-------------|
-| `summary` | `summary(model)` | `model.summary(level=0.95)` | Summary with coefficients, std errors, p-values, significance |
-| `predict` | `predict(model, newdata, interval, level, side)` | `model.predict(X, interval, level, side)` | Predictions with optional intervals |
-| `confint` | `confint(model, parm, level)` | `model.confint(parm, level)` | Confidence intervals for parameters |
-| `vcov` | `vcov(model)` | `model.vcov()` | Variance-covariance matrix |
-| `coef` | `coef(model)` | `model.coef` (property) | Extract coefficients |
-| `sigma` | `sigma(model)` | `model.sigma` (property) | Residual standard error |
-| `logLik` | `logLik(model)` | `model.loglik` (property) | Log-likelihood |
-| `nobs` | `nobs(model)` | `model.nobs` (property) | Number of observations |
-| `nparam` | `nparam(model)` | `model.nparam` (property) | Number of parameters |
-| `score` | — | `model.score(X, y, metric)` | Score using metric: `"likelihood"`, `"MSE"`, `"MAE"`, `"R2"` |
-| `get_params` | — | `model.get_params()` | Get constructor parameters (sklearn compat) |
-| `set_params` | — | `model.set_params(**params)` | Set constructor parameters (sklearn compat) |
-
-## PredictionResult (Python)
-
-The `predict()` method returns a `PredictionResult` object.
-
-### Slots
-
-| Slot | Type | Description |
-|------|------|-------------|
-| `mean` | ndarray | Point forecasts |
-| `lower` | ndarray or None | Lower interval bounds |
-| `upper` | ndarray or None | Upper interval bounds |
-| `level` | float or list | Confidence level(s) used |
-| `variances` | ndarray or None | Variance estimates per observation |
-| `side` | str | `"both"`, `"upper"`, or `"lower"` |
-| `interval` | str | `"none"`, `"confidence"`, or `"prediction"` |
-
-### Properties and methods
-
-| Method / Property | Description |
-|-------------------|-------------|
-| `to_dataframe()` | Convert to pandas DataFrame |
-| `columns` | Column names of DataFrame representation |
-| `shape` | Shape of DataFrame representation |
-| `index` | Index of DataFrame representation |
-| `values` | Values of DataFrame representation |
-| `len(pred)` | Number of observations |
-| `pred["mean"]` | Column access by name |
-
-In **R**, `predict()` returns a list with `$mean`, `$lower`, `$upper`, `$level`, `$variances`.
+The bounds come from the quantile functions of the distribution: `dlnorm` intervals are asymmetric and positive, `dpois`/`dnbinom` intervals are integers, `plogis`/`pnorm` bounds lie in (0, 1).
 
 ## Examples
 
-### Basic Normal Regression
+### Normal regression and prediction intervals
+
+#### R
 
 ```r
-# R
 model <- alm(mpg ~ wt + hp, mtcars, distribution="dnorm")
 summary(model)
-```
-
-```python
-# Python
-import numpy as np
-from greybox import ALM, formula
-
-data = {"y": np.array([21,22,23,20,18,15,14,24,23,20]),
-        "x1": np.array([2.6,2.8,2.3,3.2,3.4,3.8,4.0,2.2,2.5,3.0]),
-        "x2": np.array([110,110,93,150,150,245,245,62,95,123])}
-
-y, X = formula("y ~ x1 + x2", data)
-model = ALM(distribution="dnorm")
-model.fit(X, y)
-print(model.summary())
-```
-
-### Laplace Distribution (robust)
-
-```r
-# R — robust to outliers
-model <- alm(y ~ x, data, distribution="dlaplace")
-```
-
-```python
-# Python
-model = ALM(distribution="dlaplace")
-model.fit(X, y)
-```
-
-### Prediction Intervals
-
-```r
-# R — prediction interval
-pred <- predict(model, newdata=new_data, interval="prediction", level=0.95)
-pred$mean
-pred$lower
-pred$upper
-
-# One-sided upper interval
-pred <- predict(model, newdata=new_data, interval="prediction", level=0.95, side="upper")
-```
-
-```python
-# Python — prediction interval
-pred = model.predict(X_new, interval="prediction", level=0.95)
-print(pred.to_dataframe())
-
-# One-sided upper interval
-pred = model.predict(X_new, interval="prediction", level=0.95, side="upper")
-
-# Multiple confidence levels
-pred = model.predict(X_new, interval="prediction", level=[0.80, 0.95])
-```
-
-> **Note:** Prediction and confidence interval bounds are computed using
-> **distribution-specific quantile functions** to match R's `predict.alm()`.
-> For example, `dlnorm` intervals are asymmetric and always positive;
-> `dpois`/`dnbinom` intervals are integer-valued; `plogis`/`pnorm` bounds
-> lie in (0, 1). Symmetric t-distribution bounds are used only for `dnorm`
-> and `dt`.
-
-### Summary Interpretation
-
-```python
-# Python
-summary = model.summary()
-print(summary)
-# Output:
-# Response variable: y
+# Response variable: mpg
 # Distribution used in the estimation: Normal
-# Loss function type: likelihood
+# Loss function used in estimation: likelihood
 # Coefficients:
-#                Estimate Std. Error Lower 2.5% Upper 97.5%
-#  (Intercept)    5.0123     1.2345     2.5926      7.4320 *
-#           x1    2.0045     0.1234     1.7626      2.2464 *
+#             Estimate Std. Error Lower 2.5% Upper 97.5%
+# (Intercept)  37.2273     1.6271    33.8943     40.5602 *
+# wt           -3.8778     0.6439    -5.1969     -2.5588 *
+# hp           -0.0318     0.0092    -0.0506     -0.0129 *
 #
-# Error standard deviation: 3.0123
-# ...
+# Error standard deviation: 2.6393
+# Sample size: 32
+# Number of estimated parameters: 4
+# Number of degrees of freedom: 28
+# Information criteria:
+#      AIC     AICc      BIC     BICc
+# 156.6523 158.1338 162.5153 165.0825
+
+newdata <- data.frame(wt=c(2.5,3.5), hp=c(100,150))
+predict(model, newdata, interval="prediction", level=0.95)
+#          Mean Lower bound (2.5%) Upper bound (97.5%)
+# [1,] 24.35540           18.81333            29.89747
+# [2,] 18.88892           13.38848            24.38936
+
+predict(model, newdata, interval="prediction", level=0.95, side="upper")
+#          Mean Lower 0% Upper bound (95%)
+# [1,] 24.35540     -Inf          28.95789
+# [2,] 18.88892     -Inf          23.45685
 ```
 
-## ARIMA (Time Series) Models
+#### Python
 
-ALM supports autoregressive and integrated (differencing) components via the
-`orders=(p, d, q)` parameter. Currently `p` (AR) and `d` (I) are supported;
-`q` (MA) must be 0. Lagged response values are appended automatically to the
-design matrix during fitting and prediction.
+```python
+import pandas as pd
+from greybox import ALM, formula, mtcars
+
+y, X = formula("mpg ~ wt + hp", mtcars)
+model = ALM(distribution="dnorm").fit(X, y)
+print(model.summary())
+# Time elapsed: 0.00 seconds
+#
+# Response variable: mpg
+# Distribution used in the estimation: Normal
+# Loss function used in estimation: likelihood
+#
+# Coefficients:
+#                  Estimate   Std. Error   Lower 2.5%  Upper 97.5%
+# ------------------------------------------------------------
+#  (Intercept)      37.2273       1.6271      33.8943      40.5602 *
+#           wt      -3.8778       0.6439      -5.1969      -2.5588 *
+#           hp      -0.0318       0.0092      -0.0506      -0.0129 *
+#
+# Error standard deviation: 2.6393
+# Sample size: 32
+# Number of estimated parameters: 4
+# Number of degrees of freedom: 28
+#
+# Information criteria:
+#               AIC        AICc         BIC        BICc
+#          156.6523    158.1338    162.5153    165.0825
+
+model.coefficients   # [37.2273, -3.8778, -0.0318], as R's coef()
+model.coef           # [-3.8778, -0.0318], without the intercept
+
+newdata = pd.DataFrame({"mpg": [0, 0], "wt": [2.5, 3.5], "hp": [100, 150]})
+_, X_new = formula("mpg ~ wt + hp", newdata)
+model.predict(X_new, interval="prediction", level=0.95)
+#         mean      lower      upper
+# 0  24.355399  18.813332  29.897465
+# 1  18.888920  13.388479  24.389362
+
+model.predict(X_new, interval="prediction", level=0.95, side="upper")
+#         mean      upper
+# 0  24.355399  28.957892
+# 1  18.888920  23.456846
+```
+
+### Other distributions and losses
+
+#### R
+
+```r
+alm(mpg ~ wt + hp, mtcars, distribution="dlaplace")
+alm(mpg ~ wt + hp + qsec, mtcars, loss="LASSO", lambda=0.5)
+alm(mpg ~ wt + hp + qsec, mtcars, loss="ROLE")      # trim=0.05
+
+lossFunction <- function(actual, fitted, B, xreg) return(mean(abs(actual-fitted)))
+alm(mpg ~ wt + hp, mtcars, loss=lossFunction)
+```
+
+#### Python
+
+```python
+import numpy as np
+
+ALM(distribution="dlaplace").fit(X, y)
+y3, X3 = formula("mpg ~ wt + hp + qsec", mtcars)
+ALM(loss="LASSO", lambda_l1=0.5).fit(X3, y3)
+ALM(loss="ROLE").fit(X3, y3)                         # trim=0.05
+
+ALM(loss=lambda actual, fitted, B, xreg: np.mean(np.abs(actual - fitted))).fit(X, y)
+```
+
+The two languages give the same parameters for each of these, e.g. `33.2284, -3.6756, -0.0239, 0.1227` for LASSO with `lambda=0.5` and `27.3859, -4.0871, -0.0147, 0.4285` for ROLE.
 
 ### AR(1) model
 
+`orders=c(p, d, 0)` adds `p` lags of the response (and `d` differences) as regressors, named `yLag1`, `yLag2`, … after the response. Without new regressors, R's `forecast()` produces `h` steps ahead (`predict()` without `newdata` returns the in-sample values); Python's `predict()` takes a matrix with the intercept column for each step.
+
+#### R
+
 ```r
-# R
 ts_data <- c(2.1, 3.4, 3.0, 4.2, 5.1, 4.8, 5.5, 6.0, 5.8, 6.5,
              7.1, 6.8, 7.5, 8.0, 7.8)
 model_ar <- alm(y ~ 1, data.frame(y=ts_data), distribution="dnorm", orders=c(1,0,0))
 summary(model_ar)
-predict(model_ar, h=3, interval="prediction", level=0.9)
+# Response variable: y
+# Distribution used in the estimation: Normal
+# Loss function used in estimation: likelihood
+# ARIMA(1,0,0) components were included in the model
+# Coefficients:
+#             Estimate Std. Error Lower 2.5% Upper 97.5%
+# (Intercept)   0.8964     0.4419    -0.0664      1.8593
+# yLag1         0.9018     0.0803     0.7269      1.0767 *
+# ...
+
+forecast(model_ar, h=3, interval="prediction", level=0.9)
+# Warning: No newdata provided, the values will be forecasted
+#          Mean Lower bound (5%) Upper bound (95%)
+# [1,] 7.930359         6.808784          9.051935
+# [2,] 8.047916         6.590294          9.505537
+# [3,] 8.153926         6.471261          9.836591
 ```
 
+#### Python
+
 ```python
-# Python
 import numpy as np
-from greybox import ALM
-from greybox.formula import formula
+from greybox import ALM, formula
 
 ts = np.array([2.1, 3.4, 3.0, 4.2, 5.1, 4.8, 5.5, 6.0, 5.8, 6.5,
                7.1, 6.8, 7.5, 8.0, 7.8])
-y, X = formula("y ~ 1", {"y": ts})  # intercept-only design matrix
+y, X = formula("y ~ 1", {"y": ts})
 
 model_ar = ALM(distribution="dnorm", orders=(1, 0, 0))
 model_ar.fit(X, y)
+print(model_ar.summary())   # the same estimates as R: 0.8964 and 0.9018
 
-print(model_ar.summary())
-# Response variable: y
-# Distribution used in the estimation: Normal
-# Loss function type: likelihood
-# ARIMA(1,0,0)
-# Coefficients:
-#                Estimate Std. Error Lower 2.5% Upper 97.5%
-#  (Intercept)    1.xxxx     x.xxxx     x.xxxx      x.xxxx *
-#        yLag1   -x.xxxx     x.xxxx    -x.xxxx     -x.xxxx *
+model_ar.arima_string_       # 'ARIMA(1,0,0)'
+model_ar.arima_polynomial_   # {'yLag1': 0.9017846462831005}
+
+model_ar.predict(np.ones((3, 1)), interval="prediction", level=0.9)
+#        mean     lower     upper
+# 0  7.930359  6.808784  9.051935
+# 1  8.047916  6.590294  9.505537
+# 2  8.153926  6.471261  9.836591
+```
+
+## Distributed lags
+
+An autoregressive distributed lag (ARDL) model combines the AR terms of `orders` with lags of a regressor made by the backshift function `B()` inside the formula. `multipliers()` then gives the dynamic multipliers of that regressor. Both functions, and the related `xregExpander()`, are documented on [[manipulations]].
+
+#### R
+
+```r
+model <- alm(drivers ~ kms + B(kms, 1) + B(kms, 2),
+             Seatbelts, distribution="dnorm", orders=c(1, 0, 0))
+summary(model)
+# ...
+#             Estimate Std. Error Lower 2.5% Upper 97.5%
+# (Intercept) 673.4045   179.3085   319.6646   1027.1443 *
+# kms          -0.0213     0.0140    -0.0489      0.0062
+# B(kms, 1)    -0.0194     0.0181    -0.0550      0.0163
+# B(kms, 2)     0.0390     0.0124     0.0146      0.0634 *
+# driversLag1   0.6137     0.0664     0.4828      0.7446 *
 # ...
 
-print(model_ar.arima_string_)        # 'ARIMA(1,0,0)'
-print(model_ar.arima_polynomial_)    # {'yLag1': -0.xx}
-
-# Forecast 3 steps ahead with 90% prediction intervals
-X_new = np.ones((3, 1))  # intercept column only (lags appended automatically)
-pred = model_ar.predict(X_new, interval="prediction", level=0.9)
-print(pred.to_dataframe())
-#     mean    lower    upper
-# 0   x.xx    x.xx     x.xx
-# 1   x.xx    x.xx     x.xx
-# 2   x.xx    x.xx     x.xx
+round(multipliers(model, "kms", h=10), 4)
+#      h1      h2      h3      h4      h5      h6      h7      h8      h9     h10
+# -0.0213 -0.0324  0.0191  0.0117  0.0072  0.0044  0.0027  0.0017  0.0010  0.0006
 ```
 
-### ARI(1,1) model with exogenous regressor
+#### Python
 
 ```python
-# Python
-import numpy as np
-from greybox import ALM
-from greybox.formula import formula
-
-np.random.seed(42)
-n = 40
-x = np.linspace(0, 4, n)
-y_raw = 1.5 * x + np.cumsum(np.random.randn(n) * 0.5) + 10.0
-y2, X2 = formula("y ~ x", {"y": y_raw, "x": x})
-
-model_ari = ALM(distribution="dnorm", orders=(1, 1, 0))
-model_ari.fit(X2, y2)
-
-print(model_ari.summary())
-print(model_ari.arima_string_)      # 'ARIMA(1,1,0)'
-print(model_ari.arima_polynomial_)  # {'yLag1': ..., 'yLag2': ...}
-
-# Out-of-sample forecast (supply new x values; y placeholder not used)
-x_new = np.array([4.1, 4.2, 4.3])
-_, X_new2 = formula("y ~ x", {"y": np.zeros(3), "x": x_new})
-pred2 = model_ari.predict(X_new2, interval="prediction", level=0.95)
-print(pred2.to_dataframe())
-```
-
-## ARDL Distributed Lag Models
-
-An Autoregressive Distributed Lag (ARDL) model combines AR dynamics (`orders` parameter)
-with distributed lags of exogenous regressors created with the **backshift operator `B()`**.
-This allows modelling the full dynamic response of `y` to a one-unit shock in `x` over time.
-
-### B() — Backshift Operator
-
-`B(x, k)` creates a lagged (k > 0) or lead (k < 0) copy of variable `x`. It is designed
-to be used directly inside formula strings.
-
-#### Signature
-
-```r
-# R
-B(x, k, ...)          # k > 0: lag, k < 0: lead, k = 0: identity
-```
-
-```python
-# Python
-from greybox import B
-B(x, k, gaps="auto")  # same semantics
-```
-
-#### Parameters
-
-| Parameter | R | Python | Type | Default | Description |
-|-----------|---|--------|------|---------|-------------|
-| `x` | `x` | `x` | array-like | — | Input variable |
-| `k` | `k` | `k` | int | — | Lag order; positive = lag, negative = lead, 0 = identity |
-| `gaps` | `...` (via `xregExpander`) | `gaps` | str | `"auto"` | Boundary fill: `"auto"`, `"NAs"`, `"zero"`, `"naive"`, `"extrapolate"` |
-
-#### Simple lag/lead examples
-
-```r
-# R
-y <- rnorm(10)
-B(y, 1)   # lag-1: B(y,1)[t] = y[t-1]
-B(y, -1)  # lead-1: B(y,-1)[t] = y[t+1]
-B(y, 2)   # lag-2
-```
-
-```python
-# Python
-import numpy as np
-from greybox import B
-
-y = np.array([1.0, 2.0, 3.0, 4.0, 5.0])
-B(y, 1)   # array([1., 1., 2., 3., 4.])  (boundary extrapolated)
-B(y, -1)  # array([2., 3., 4., 5., 5.])
-B(y, 2)   # array([1., 1., 1., 2., 3.])
-```
-
-### multipliers() — Dynamic Multipliers
-
-`multipliers()` computes the impulse-response of `y` to a one-unit shock in `x` over
-forecast horizon `h`. It reads the distributed-lag coefficients (`x`, `B(x,1)`,
-`B(x,2)`, ...) from a fitted ALM model and combines them with the AR polynomial via
-the recurrence:
-
-```
-m_0 = β_0
-m_s = β_s + Σ_{i=1}^{min(p,s)} φ_i · m_{s-i}
-```
-
-#### Signature
-
-```r
-# R
-multipliers(object, parm, h = 10)
-```
-
-```python
-# Python
-from greybox import multipliers
-multipliers(model, parm, h=10)
-```
-
-#### Parameters
-
-| Parameter | R | Python | Type | Default | Description |
-|-----------|---|--------|------|---------|-------------|
-| `object` / `model` | `object` | `model` | ALM | — | Fitted ALM model |
-| `parm` | `parm` | `parm` | str | — | Variable name as it appears in the design matrix |
-| `h` | `h` | `h` | int | `10` | Forecast horizon |
-
-#### Returns
-
-Named numeric vector (R) or dict (Python): `{"h1": m1, "h2": m2, ..., "hh": mh}`.
-
-### Example: ARDL with distributed lags and AR(1)
-
-```r
-# R — Seatbelts dataset (UK road casualties)
-library(greybox)
-model <- alm(drivers ~ kms + B(kms, 1) + B(kms, 2),
-             Seatbelts, distribution = "dnorm", orders = c(1, 0, 0))
-summary(model)
-
-# Dynamic multipliers of kms over 10 periods
-multipliers(model, "kms", h = 10)
-# h1        h2        h3  ...
-# 0.xxxx    0.xxxx    0.xxxx
-```
-
-```python
-# Python — synthetic ARDL(1,0,0) with distributed lags
 import numpy as np
 from greybox import ALM, formula, B, multipliers
 
-np.random.seed(42)
+rng = np.random.default_rng(42)
 n = 60
-x = np.random.randn(n).cumsum()
-y = 0.5 * x + 0.3 * B(x, 1) + 0.2 * B(x, 2) + np.random.randn(n) * 0.5
-data = {"y": y, "x": x}
+x = rng.normal(size=n).cumsum()
+y = 0.5 * x + 0.3 * B(x, 1) + 0.2 * B(x, 2) + rng.normal(size=n) * 0.5
 
-y_vec, X_mat = formula("y ~ x + B(x, 1) + B(x, 2)", data)
+y_vec, X_mat = formula("y ~ x + B(x, 1) + B(x, 2)", {"y": y, "x": x})
 model = ALM(distribution="dnorm", orders=(1, 0, 0))
 model.fit(X_mat, y_vec)
 print(model.summary())
-# Coefficients:
-#                Estimate  Std. Error ...
-#  (Intercept)  ...
-#  x            ~0.50
-#  B(x,1)       ~0.30
-#  B(x,2)       ~0.20
-#  yLag1        ...
+# ...
+#                  Estimate   Std. Error   Lower 2.5%  Upper 97.5%
+# ------------------------------------------------------------
+#  (Intercept)      -0.0769       0.0574      -0.1921       0.0382
+#            x       0.4669       0.0668       0.3330       0.6007 *
+#       B(x,1)       0.3223       0.1084       0.1049       0.5397 *
+#       B(x,2)       0.1182       0.0941      -0.0704       0.3068
+#        yLag1       0.0861       0.1260      -0.1665       0.3387
+# ...
 
-# Dynamic multipliers: cumulative effect of a 1-unit shock to x
-dm = multipliers(model, "x", h=10)
-print(dm)
-# {'h1': 0.50, 'h2': 0.77, 'h3': 0.82, ...}
+multipliers(model, "x", h=5)
+# {'h1': 0.4669, 'h2': 0.3625, 'h3': 0.1494, 'h4': 0.0129, 'h5': 0.0011}   (rounded)
 ```
 
-## Optimizer Configuration
+The multipliers are the impulse responses of `y` to a unit change of the regressor: `h1` is the coefficient of `x`, and `h2` = coefficient of `B(x,1)` + φ₁·`h1`, and so on. They are not cumulative. Python names the lagged columns `B(x,1)` (without the space R puts in `B(kms, 1)`).
 
-ALM uses `nlopt` for optimization (`nloptr` in case of R). Settings can be customized via the `nlopt_kargs` parameter (Python) or `...` arguments (R).
+<a id="optimiser"></a>
+## Optimiser
 
-### Python `nlopt_kargs` options
+Both languages optimise with NLopt (R through `nloptr`, Python through `nlopt`). R takes the settings in `...`, Python in the `nlopt_kargs` dict, with the same names and defaults.
 
-| Key | Type | Default | Description |
-|-----|------|---------|-------------|
-| `algorithm` | str | `"NLOPT_LN_NELDERMEAD"` | Optimization algorithm |
-| `maxeval` | int | `40 * n_params` | Maximum function evaluations |
-| `maxtime` | float | `600` | Maximum time in seconds |
-| `xtol_rel` | float | `1e-6` | Relative tolerance on parameters |
-| `xtol_abs` | float | `1e-8` | Absolute tolerance on parameters |
-| `ftol_rel` | float | `1e-4` | Relative tolerance on function value |
-| `ftol_abs` | float | `0` | Absolute tolerance on function value |
-| `print_level` | int | `0` | Verbosity (0=none, 3=full) |
+| Setting | Default | Description |
+|---|---|---|
+| `algorithm` | `"NLOPT_LN_NELDERMEAD"` | NLopt algorithm. |
+| `maxeval` | 40 per parameter; 200 per parameter for LASSO / RIDGE and the ARI models | Maximum number of evaluations. `dnorm`, `dlnorm` and `dlogitnorm` with `likelihood` or `MSE` and no AR terms or scale model are solved in closed form (`maxeval=1`), as is RIDGE. |
+| `maxtime` | no limit | Maximum time in seconds. |
+| `xtol_rel` | `1e-6` | Relative tolerance on the parameters. |
+| `xtol_abs` | `1e-8` | Absolute tolerance on the parameters. |
+| `ftol_rel` | `1e-4`; `1e-8` for LASSO / RIDGE and the ARI models | Relative tolerance on the loss. |
+| `ftol_abs` | `0` | Absolute tolerance on the loss. |
+| `print_level` | `0` | Optimiser output. |
+| `B` | computed | R only: starting values of the parameters (location, then scale). |
 
-### Available algorithms
+Python accepts these algorithm names: `NLOPT_LN_NELDERMEAD`, `NLOPT_LN_SBPLX`, `NLOPT_LN_COBYLA`, `NLOPT_LN_BOBYQA`, `NLOPT_LN_NEWUOA`, `NLOPT_LN_PRAXIS`, `NLOPT_LD_LBFGS`, `NLOPT_LD_SLSQP`, `NLOPT_LD_MMA`.
 
-| Algorithm | Description |
-|-----------|-------------|
-| `NLOPT_LN_NELDERMEAD` | Nelder-Mead simplex (default, derivative-free) |
-| `NLOPT_LN_SBPLX` | Subplex (improved Nelder-Mead) |
-| `NLOPT_LN_COBYLA` | COBYLA (constrained) |
-| `NLOPT_LN_BOBYQA` | BOBYQA (quadratic approx) |
-| `NLOPT_LN_NEWUOA` | NEWUOA (unconstrained quadratic) |
-| `NLOPT_LN_PRAXIS` | PRAXIS (gradient-free) |
-| `NLOPT_LD_LBFGS` | L-BFGS (gradient-based) |
-| `NLOPT_LD_SLSQP` | SLSQP (gradient-based, constrained) |
-| `NLOPT_LD_MMA` | MMA (gradient-based, constrained) |
+#### R
+
+```r
+alm(mpg ~ wt + hp, mtcars, distribution="dlaplace",
+    algorithm="NLOPT_LN_SBPLX", maxeval=1000, xtol_rel=1e-8)
+```
+
+#### Python
 
 ```python
-# Example: custom optimizer settings
-model = ALM(
-    distribution="dnorm",
-    nlopt_kargs={
-        "algorithm": "NLOPT_LN_SBPLX",
-        "maxeval": 1000,
-        "xtol_rel": 1e-8,
-        "print_level": 1,
-    }
-)
+ALM(distribution="dlaplace",
+    nlopt_kargs={"algorithm": "NLOPT_LN_SBPLX", "maxeval": 1000, "xtol_rel": 1e-8}).fit(X, y)
 ```
 
-## R vs Python Differences
+## R vs Python differences
 
 | Aspect | R | Python |
-|--------|---|--------|
-| Interface | `alm(formula, data)` | `ALM().fit(X, y)` |
-| Formula | Built-in | Via `formula()` → X, y |
-| Coefficients | `coef(model)` or `model$coefficients` | `model.coef` property |
-| Intercept | Included in `coef()` | Separate `model.intercept_` |
-| Predict | `predict(model, newdata=df)` | `model.predict(X)` |
-| Summary | `summary(model)` | `model.summary()` |
-| Optimizer | `nloptr` | `nlopt` |
-| `fast` param | Available (`TRUE` for OLS) | Not implemented |
-| sklearn compat | — | `get_params()`, `set_params()`, `score()` |
+|---|---|---|
+| Interface | `alm(formula, data)` | `ALM().fit(X, y)`, with `formula()` for `(y, X)` |
+| `dchisq` | — | Accepted |
+| `QUALE` loss | Accepted | — |
+| `fast`, `parameters`, `subset`, `na.action` | Accepted | — |
+| Shrinkage parameter | `lambda` | `lambda_l1` / `lambda_l2` |
+| `coef` | All parameters | `coefficients` holds all parameters; `coef` omits the intercept |
+| Forecasting an AR model | `forecast(model, h)` | `predict(np.ones((h, 1)))` |
+| sklearn interface | — | `get_params()`, `set_params()`, `score()` |
+
+Numerical parity is described on [[R-Python-differences]].
 
 ## References
 
-- Svetunkov, I. (2023). Statistics for Business Analytics. [https://openforecast.org/sba/](https://openforecast.org/sba/)
-- Svetunkov, I. (2022). Forecasting and Analytics with the Augmented Dynamic Adaptive Model (ADAM). [https://openforecast.org/adam/](https://openforecast.org/adam/)
+- Svetunkov, I. (2023). *Statistics for Business Analytics*. https://openforecast.org/sba/
+- Svetunkov, I. (2023). *Forecasting and Analytics with the Augmented Dynamic Adaptive Model (ADAM)*. Chapman and Hall/CRC. https://openforecast.org/adam/
