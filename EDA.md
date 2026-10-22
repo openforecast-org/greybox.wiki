@@ -88,6 +88,7 @@ from greybox import stick
 |-------|---|--------|------|-------------|
 | y | `$y` | `.y` | `ts` / `np.ndarray` | The original series |
 | lags | `$lags` | `.lags` | `vector` / `np.ndarray` | Seasonal lags used (unique, ascending) |
+| model | `$model` | — | `aov` object | R only: the fitted ANOVA model. |
 | anova | `$anova` | `.anova` | `data.frame` / `pd.DataFrame` | ANOVA table (Df, Sum Sq, Mean Sq, F value, Pr(>F)) |
 | strength | `$strength` | `.strength` | named `vector` / `pd.Series` | Share of variation per component; sums to 1 |
 
