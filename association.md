@@ -2,14 +2,16 @@
 ---
 title: Association — Measures of Association
 slug: association
-summary: Correlation, partial correlation (pcor), multiple correlation (mcor) and determination.
+summary: Association matrices for mixed numeric and categorical variables, partial and multiple correlations, Cramer's V, and coefficients of determination: association, pcor, mcor, cramer, determination, determ.
 status: stable
 applies_to: [r, python]
-related: [Home, ALM, measures]
+related: [Home, ALM, stepwise]
 ---
 -->
 
 # Association — Measures of Association
+
+These functions measure how strongly variables are related, and help to spot multicollinearity before building a regression with [[ALM]] or [[stepwise]].
 
 ## Function signatures
 
@@ -18,239 +20,152 @@ related: [Home, ALM, measures]
 ```r
 association(x, y=NULL, use=c("na.or.complete","complete.obs","everything","all.obs"),
             method=c("auto","pearson","spearman","kendall","cramer"))
+assoc <- association
 pcor(x, y=NULL, use=c("na.or.complete","complete.obs","everything","all.obs"),
      method=c("pearson","spearman","kendall"))
 mcor(x, y, use=c("na.or.complete","complete.obs","everything","all.obs"))
+cramer(x, y, use=c("na.or.complete","complete.obs","everything","all.obs"),
+       unbiased=TRUE)
 determination(xreg, bruteforce=TRUE, ...)
+determ(object, ...)
 ```
 
 ### Python
 
 ```python
-def association(x, y=None, method: str = "auto") -> dict: ...
-def pcor(x, y=None,
+def association(x, y=None, use="na.or.complete", method: str = "auto") -> dict: ...
+assoc = association
+def pcor(x, y=None, use="na.or.complete",
          method: Literal["pearson", "spearman", "kendall"] = "pearson") -> dict: ...
-def mcor(x, y=None) -> float: ...
+def mcor(x, y=None, use="na.or.complete") -> McorResult: ...
+def cramer(x, y, use="na.or.complete", unbiased: bool = True) -> CramerResult: ...
 def determination(xreg, bruteforce: bool = True) -> np.ndarray: ...
+def determ(model) -> np.ndarray: ...
 ```
 
-## Overview
+`use` takes `"na.or.complete"`, `"complete.obs"`, `"everything"` or `"all.obs"` in both languages, as in R's `cor()`. All the functions are importable from `greybox`.
 
-The `association` module provides functions for calculating various measures of association between variables, including partial correlations, multiple correlations, and general association analysis. These complement the regression modelling tools in `greybox` by helping identify which variables are related and how strongly.
+## association / assoc
 
-## Import
+A matrix of measures of association between all pairs of variables (`x`, with `y` appended if given). With `method="auto"`, the measure depends on the types of the two variables:
+
+| Pair | Measure |
+|---|---|
+| numeric – numeric | Pearson correlation |
+| numeric – categorical | multiple correlation (`mcor`) |
+| categorical – categorical | Cramer's V (`cramer`) |
+
+A variable is categorical if it is a factor (R) or non-numeric (Python), or if it has 10 or fewer distinct values. Other values of `method` use that measure for all pairs.
+
+Returns a list of class `"association"` (R) or a dict (Python) with `value`, `p.value` and `type` (the measure used for each pair). R has a `print()` method for it.
+
+## pcor — partial correlations
+
+The correlation of each pair of variables after removing the linear effect of all the others, computed from regressions. Returns `value`, `p.value` and `method` (a list in R, a dict in Python).
+
+## mcor — multiple correlation
+
+The square root of the R² of the regression of `y` on `x`. Returns an object of class `"mcor"` (R) / `McorResult` (Python) with `value`, `statistic` (F), `df`, `df.residual` / `df_residual` and `p.value` / `p_value`, printed as a summary.
+
+## cramer — Cramer's V
+
+Cramer's V of two categorical variables, bias-corrected when `unbiased=TRUE`. Returns an object of class `"cramer"` (R) / `CramerResult` (Python) with `value`, `statistic` (χ²), `p.value` / `p_value` and `df`.
+
+## determination / determ — coefficients of determination
+
+The R² of the regression of each variable on all the others. A value above 0.9 (VIF = 1 / (1 − R²) above 10) signals serious multicollinearity.
+
+| `bruteforce` | Regression of each variable |
+|---|---|
+| `TRUE` (default) | On all the other variables; [[stepwise]] instead, with a warning, when there are no more observations than variables. |
+| `FALSE` | [[stepwise]] selection among the other variables. |
+
+R passes `...` to `stepwise()`. `determ()` takes a fitted model and computes the coefficients for its regressors: R has methods for `lm` and `alm` and passes other objects to `determination()`; Python takes an `ALM`.
+
+## Examples
+
+Both languages use `mtcars`.
+
+### R
 
 ```r
-# R — functions are in the greybox namespace
 library(greybox)
+
+a <- association(mtcars[, c("mpg","wt","hp","cyl","am")])
+round(a$value, 4)
+#         mpg      wt      hp    cyl     am
+# mpg  1.0000 -0.8677 -0.7762 0.8558 0.5998
+# wt  -0.8677  1.0000  0.6587 0.7826 0.6925
+# hp  -0.7762  0.6587  1.0000 0.8449 0.2432
+# cyl  0.8558  0.7826  0.8449 1.0000 0.4643
+# am   0.5998  0.6925  0.2432 0.4643 1.0000
+a$type["mpg", ]
+#       mpg        wt        hp       cyl        am
+#    "none" "pearson" "pearson"    "mcor"    "mcor"
+
+round(pcor(mtcars[, c("mpg","wt","hp","qsec")])$value["mpg", ], 4)
+#     mpg      wt      hp    qsec
+#  1.0000 -0.7866  0.3358  0.9630
+
+mcor(mtcars[, c("wt","hp")], mtcars$mpg)
+# Multiple correlations value: 0.9093
+# F-statistics = 69.2112, df: 2, df resid: 29, p-value: 0
+
+cramer(mtcars$cyl, mtcars$am)
+# Cramer's V: 0.4643
+# Chi^2 statistics = 8.7407, df: 2, p-value: 0.0126
+
+R2 <- determination(mtcars[, c("wt","hp","disp","qsec")])
+round(R2, 4)
+#     wt     hp   disp   qsec
+# 0.8554 0.8065 0.8748 0.6808
+round(1 / (1 - R2), 4)     # VIF
+#     wt     hp   disp   qsec
+# 6.9169 5.1668 7.9854 3.1331
+
+determ(alm(mpg ~ wt + hp + disp + qsec, mtcars))   # the same as R2
 ```
+
+### Python
 
 ```python
-# Python
-from greybox.association import association, pcor, mcor, determination
-```
-
-## Functions
-
-### `association` — General Measures of Association
-
-Calculates a matrix of association measures between all pairs of variables, automatically selecting the appropriate method based on variable types.
-
-#### Parameters
-
-| Parameter | R | Python | Type | Default | Description |
-|-----------|---|--------|------|---------|-------------|
-| Data | `x` | `x` | data.frame / ndarray | — | Matrix or data frame of variables |
-| Response | `y` | `y` | vector / ndarray | `NULL` / `None` | Optional response variable (appended to `x`) |
-| What to use | `use` | - | character / str | `"na.or.complete"` | What to do with missing values |
-| Method | `method` | `method` | character / str | `"auto"` | What method to use for measures calculation |
-
-#### Returns
-
-Dictionary (Python) or list (R) containing:
-- `value` — matrix of association coefficients
-- `p.value` — matrix of p-values
-- `type` — matrix of methods used for each pair
-
-#### Example
-
-```r
-# R
-x <- cbind(rnorm(100), rnorm(100), rnorm(100))
-result <- association(x)
-print(result$value)
-print(result$p.value)
-```
-
-```python
-# Python
 import numpy as np
-from greybox.association import association
+from greybox import association, pcor, mcor, cramer, determination, determ, ALM, formula, mtcars
 
-x = np.column_stack([np.random.randn(100),
-                     np.random.randn(100),
-                     np.random.randn(100)])
-result = association(x)
-print(result["value"])     # Correlation matrix
-print(result["p.value"])   # P-values
-print(result["type"])      # Method used for each pair
-```
+a = association(mtcars[["mpg", "wt", "hp", "cyl", "am"]])
+np.round(a["value"], 4)    # the same matrix as R, without names
+a["type"][0]
+# array(['none', 'pearson', 'pearson', 'mcor', 'mcor'], dtype=object)
 
----
+np.round(pcor(mtcars[["mpg", "wt", "hp", "qsec"]])["value"][0], 4)
+# array([ 1.    , -0.7866,  0.3358,  0.963 ])
 
-### `pcor` — Partial Correlations
-
-Calculates partial correlations between variables. The partial correlation between two variables measures their linear association after removing the effect of all other variables, computed via multiple linear regressions.
-
-#### Parameters
-
-| Parameter | R | Python | Type | Default | Description |
-|-----------|---|--------|------|---------|-------------|
-| Data | `x` | `x` | matrix / ndarray | — | Matrix of variables (>= 2 columns) |
-| Response | `y` | `y` | vector / ndarray | `NULL` / `None` | Optional response variable (appended to `x`) |
-| What to use | `use` | - | character / str | `"na.or.complete"` |  |
-| Method | `method` | `method` | character / str | `"pearson"` | Correlation method: `"pearson"`, `"spearman"`, `"kendall"` |
-
-#### Returns
-
-Dictionary (Python) or list (R) containing:
-- `value` — matrix of partial correlation coefficients
-- `p.value` — matrix of p-values
-- `method` — method used
-
-#### Example
-
-```r
-# R
-x <- cbind(rnorm(100), rnorm(100), rnorm(100))
-result <- pcor(x, method="pearson")
-print(result$value)
-```
-
-```python
-# Python
-import numpy as np
-from greybox.association import pcor
-
-x = np.column_stack([np.random.randn(100),
-                     np.random.randn(100),
-                     np.random.randn(100)])
-result = pcor(x, method="pearson")
-print(result["value"])     # Partial correlation matrix
-print(result["p.value"])   # P-values
-print(result["method"])    # "pearson"
-```
-
----
-
-### `mcor` — Multiple Correlation
-
-Calculates the multiple correlation coefficient between a set of predictor variables and a dependent variable. This is the square root of R-squared from the regression of `y` on all other variables.
-
-#### Parameters
-
-| Parameter | R | Python | Type | Default | Description |
-|-----------|---|--------|------|---------|-------------|
-| Data | `x` | `x` | matrix / ndarray | — | Matrix where the last column is the response |
-| Response | `y` | `y` | vector / ndarray | `NULL` / `None` | Optional response variable |
-| What to use | `use` | - | character / str | `"na.or.complete"` |  |
-
-#### Returns
-
-`float` — The multiple correlation coefficient.
-
-#### Example
-
-```r
-# R
-x <- cbind(rnorm(100), rnorm(100))
-y <- rnorm(100)
-mcor(x, y)
-```
-
-```python
-# Python
-import numpy as np
-from greybox.association import mcor
-
-x = np.column_stack([np.random.randn(100), np.random.randn(100)])
-y = np.random.randn(100)
-result = mcor(x, y)
-print(f"Multiple correlation: {result:.4f}")
-```
-
----
-
-### `determination` — Coefficients of Determination
-
-Calculates coefficients of determination (R²) between all provided variables. The higher the coefficient for a variable, the higher the potential multicollinearity effect when that variable is used in a regression model with other predictors.
-
-The coefficient is connected directly to Variance Inflation Factor (VIF): `VIF = 1 / (1 - R²)`. The multicollinearity can be considered serious when determination > 0.9 (which corresponds to VIF > 10).
-
-#### Parameters
-
-| Parameter | R | Python | Type | Default | Description |
-|-----------|---|--------|------|---------|-------------|
-| Data | `xreg` | `xreg` | matrix / ndarray | — | Data frame or matrix of exogenous variables |
-| Bruteforce | `bruteforce` | `bruteforce` | logical / bool | `TRUE` | If `TRUE`, use all variables for regression (sink). If `FALSE`, use stepwise selection when n_obs <= n_vars |
-
-#### Returns
-
-`np.ndarray` (Python) or `numeric` (R) — Vector of determination coefficients, one for each variable.
-
-#### Example
-
-```r
-# R
-xreg <- cbind(rnorm(100, 10, 3), rnorm(100, 50, 5))
-xreg <- cbind(100 + 0.5*xreg[,1] - 0.75*xreg[,2] + rnorm(100, 0, 3), xreg)
-colnames(xreg) <- c("x1", "x2", "x3")
-result <- determination(xreg)
+result = mcor(mtcars[["wt", "hp"]], mtcars["mpg"])
 print(result)
-# x3 will be high (derived from x1, x2)
+# Multiple correlations value: 0.9093
+# F-statistics = 69.2112, df: 2, df resid: 29, p-value: 0.0
+result.value               # 0.9093 (rounded)
+
+print(cramer(mtcars["cyl"], mtcars["am"]))
+# Cramer's V: 0.4643
+# Chi^2 statistics = 8.7407, df: 2, p-value: 0.0126
+
+R2 = determination(mtcars[["wt", "hp", "disp", "qsec"]])
+np.round(R2, 4)            # array([0.8554, 0.8065, 0.8748, 0.6808])
+1 / (1 - R2)               # VIF
+
+y, X = formula("mpg ~ wt + hp + disp + qsec", mtcars)
+determ(ALM().fit(X, y))    # the same as R2
 ```
 
-```python
-# Python
-import numpy as np
-from greybox.association import determination
-
-np.random.seed(42)
-x1 = np.random.normal(10, 3, 100)
-x2 = np.random.normal(50, 5, 100)
-x3 = 100 + 0.5*x1 - 0.75*x2 + np.random.normal(0, 3, 100)
-xreg = np.column_stack([x3, x1, x2])
-result = determination(xreg)
-print(result)  # array([1.0, 0.28, 0.56])
-# x3 will be high (derived from x1, x2)
-```
-
-#### VIF Calculation
-
-To calculate VIF from determination coefficients:
-
-```python
-# Python
-vif = 1 / (1 - result)
-print(vif)
-# Values > 10 indicate serious multicollinearity
-```
-
-```r
-# R
-vif <- 1 / (1 - result)
-print(vif)
-# Values > 10 indicate serious multicollinearity
-```
-
-## R vs Python Differences
+## R vs Python differences
 
 | Feature | R | Python |
-|---------|---|--------|
-| Cramer's V | `cramer()` available | Not implemented |
-| Auto method | Selects based on variable types (numeric/factor) | Uses Pearson by default |
-| Output class | S3 objects with `print`/`plot` methods | Plain dictionaries |
+|---|---|---|
+| Matrices of `association()` and `pcor()` | named by the variables | unnamed arrays, in the order of the columns |
+| `determ()` | methods for `lm`, `alm` and others | an `ALM` |
+| `...` of `determination()` | passed to `stepwise()` | — |
 
 ## References
 
-- Svetunkov, I. (2023). Statistics for Business Analytics. [https://openforecast.org/sba/](https://openforecast.org/sba/)
+- Svetunkov, I. (2023). *Statistics for Business Analytics*. https://openforecast.org/sba/
