@@ -2,7 +2,7 @@
 ---
 title: Distributions
 slug: distributions
-summary: Distribution families with d/p/q/r functions used by ALM.
+summary: The distribution families of ALM and their density, CDF, quantile and random-generation functions in R and Python.
 status: stable
 applies_to: [r, python]
 related: [Home, ALM, measures]
@@ -11,231 +11,126 @@ related: [Home, ALM, measures]
 
 # Distributions
 
-## Overview
+Each distribution of [[ALM]] is named by the code of its density (e.g. `"dnorm"`), passed in `distribution`. R `alm()` accepts 25 of them; Python `ALM` accepts the same 25 plus `dchisq`. The link of each one to the regressors is in the distribution table of [[ALM]].
 
-Greybox supports 26 distributions for use with ALM. Each distribution is identified by a short code (e.g. `"dnorm"`) used in the `distribution` parameter. The `d/p/q/r` convention follows R: density, CDF, quantile, and random generation.
+The `d`/`p`/`q`/`r` functions follow R's convention: density, CDF, quantile and random generation. R greybox exports them for the distributions that base R lacks; the others come from `stats` (and `dinvgauss` from `statmod`). Python's `greybox.distributions` module (also importable from `greybox`) provides its own versions of all of them, with R's argument names.
 
-## Distribution Families
+## Families
 
-### Continuous (location-scale)
-
-These distributions model continuous data with identity link (`mu = X @ beta`).
-
-| Code | Full Name | Extra Parameter | Use Case |
-|------|-----------|-----------------|----------|
-| `dnorm` | Normal | — | General continuous data, default |
-| `dlaplace` | Laplace | — | Heavy tails, robust to outliers |
-| `ds` | S (half-Laplace) | — | Light-tailed data |
-| `dgnorm` | Generalized Normal | `shape` (default 2.0) | Flexible tail weight; shape=2 is Normal, shape=1 is Laplace |
-| `dlogis` | Logistic | — | Heavy tails, symmetric, longer tails than Normal |
-| `dt` | Student's t | `nu` (default 2) | Heavy tails, small samples; nu→∞ approaches Normal |
-| `dalaplace` | Asymmetric Laplace | `alpha` (default 0.5, range 0–1) | Quantile regression; alpha=0.5 is symmetric Laplace |
-
-### Log-transformed continuous
-
-These model positive continuous data. The location parameter operates on the log scale.
-
-| Code | Full Name | Extra Parameter | Use Case |
-|------|-----------|-----------------|----------|
-| `dlnorm` | Log-Normal | — | Positive, right-skewed (e.g. prices, durations) |
-| `dllaplace` | Log-Laplace | — | Positive, heavy-tailed |
-| `dls` | Log-S | — | Positive, light-tailed |
-| `dlgnorm` | Log-Generalized Normal | `shape` (default 2.0) | Positive data, flexible tails |
-
-### Bounded / special continuous
-
-| Code | Full Name | Extra Parameter | Use Case |
-|------|-----------|-----------------|----------|
-| `dfnorm` | Folded Normal | — | Absolute values, non-negative data |
-| `drectnorm` | Rectified Normal | — | Zero-inflated non-negative (zeros are structural) |
-| `dbcnorm` | Box-Cox Normal | `lambda_bc` (default 0.1, range 0–1) | Non-normal data, power transformation |
-| `dlogitnorm` | Logit-Normal | — | Proportions in (0, 1) |
-| `dbeta` | Beta | — | Proportions in (0, 1), two-part model (shape1 + shape2) |
-
-### Non-negative continuous (log-link)
-
-These use log-link: `mu = exp(X @ beta)`, so coefficients are initialized from `lstsq(X, log(y))`.
-
-| Code | Full Name | Extra Parameter | Use Case |
-|------|-----------|-----------------|----------|
-| `dinvgauss` | Inverse Gaussian | — | Positive, right-skewed (e.g. waiting times) |
-| `dgamma` | Gamma | — | Positive, right-skewed (e.g. insurance claims). See [[#numerical-accuracy-of-dgamma]] |
-| `dexp` | Exponential | — | Time between events, memoryless |
-
-## Numerical accuracy of `dgamma`
-
-`dgamma()` computes its log-density with Loader's saddle-point form, exactly as
-R's `stats::dgamma` does, in a native extension (`greybox._native_dgamma`).
-
-The obvious formula,
-
-```
-log f(x) = (a-1)*log(x) - x/s - lgamma(a) - a*log(s)
-```
-
-subtracts terms that nearly cancel once the shape `a` grows, and loses accuracy
-in proportion. Measured against R:
-
-| shape | saddle-point (greybox) | direct expression |
-|-------|------------------------|-------------------|
-| 0.3 | 3.2e-15 | 3.1e-15 |
-| 143 | 2.1e-15 | 8.4e-14 |
-| 10000 | 1.9e-15 | 1.1e-11 |
-
-Small shapes were never affected. The difference matters where a fitting
-routine compares likelihoods that are close together: in `smooth` it was enough
-to stop an ADAM optimiser just short of a boundary that R reached, costing
-0.024 of log-likelihood.
-
-The extension is also faster than the SciPy path on the short arrays a
-forecasting cost function evaluates — about 2.7us against 51.7us at 36
-observations, since it avoids the per-call overhead — and both `shape` and
-`scale` may vary per observation.
-
-R's boundary conventions are reproduced: `+Inf` at `q = 0` when `shape < 1`,
-`-log(scale)` at `shape == 1`, `-Inf` above; `-Inf` outside the support and for
-non-finite `q`; `NaN` for an invalid parameter. Without the compiled extension
-the SciPy path is used instead, so a source checkout without a compiler still
-works.
-
-## Numerical accuracy of `dnorm` and `dlnorm`
-
-Both follow R's nmath term for term rather than deferring to `scipy.stats`.
-Three things differed, none of them large on its own:
-
-| | SciPy | R (and now greybox) |
+| Family | Codes | Support |
 |---|---|---|
-| the constant | `log(sqrt(2*pi))` computed at import, 1 ULP low | the correctly-rounded literal `0.9189385332046727418` |
-| large `\|z\|` | one expression throughout | divides by `sigma` first, then splits `z = z1 + z2` with `\|z2\| <= 2^-16` so `z1*z1` is exact |
-| `dlnorm` | `lognorm(s=sdlog, scale=exp(meanlog))` | works from `log(q)` directly, and takes one `log(q*sdlog)` |
+| Location-scale | `dnorm`, `dlaplace`, `ds`, `dgnorm`, `dlogis`, `dt`, `dalaplace` | Real line |
+| Log-transformed | `dlnorm`, `dllaplace`, `dls`, `dlgnorm` | Positive |
+| Transformed / truncated Normal | `dbcnorm`, `dfnorm`, `drectnorm`, `dlogitnorm` | Positive, non-negative, (0, 1) |
+| Positive with a log link | `dinvgauss`, `dgamma`, `dexp` | Positive |
+| Chi-squared (Python ALM only) | `dchisq` | Positive |
+| Counts | `dpois`, `dnbinom`, `dbinom`, `dgeom` | Non-negative integers |
+| Proportions | `dbeta` | (0, 1) |
+| Binary response | `plogis`, `pnorm` | {0, 1} |
 
-A few ULPs per observation is invisible in a single density, but a
-log-likelihood sums it over the whole series. In `smooth` this showed up as an
-ADAM fit on M3 series M230 differing from R in the 13th digit, with 48 of its
-309 terms one ULP out.
+### Extra parameters in ALM
 
-Both are now bit-identical to R across 576 checked cases, degenerate arguments
-included: a zero `scale` is a point mass at `loc`, a negative one gives `NaN`,
-and `dlnorm` is zero on `q <= 0`.
+These are estimated when not provided.
 
-`pointlik`, `dbcnorm` and `drectnorm` still use SciPy's normal internally, so
-they carry the 1-ULP constant.
+| Distribution | Parameter | R (`...` of `alm()`) | Python (`ALM`) |
+|---|---|---|---|
+| `dalaplace` | Quantile level | `alpha` | `alpha` |
+| `dgnorm`, `dlgnorm` | Shape | `shape` | `shape` |
+| `dbcnorm` | Box-Cox lambda | `lambdaBC` | `lambda_bc` |
+| `dt` | Degrees of freedom | `nu` | `nu` |
+| `dchisq` | Degrees of freedom | — | `nu` |
+| `dnbinom` | Size | `size` | `size` |
 
-## Numerical accuracy of `lowess`
+The size of `dbinom` is always the number of distinct values of the response minus one.
 
-`lowess()` reproduces R's `stats::lowess` bit for bit. R's `lowest()` computes
-the weighted spread of the x values as
+## Distribution functions
 
-```c
-c += w[j]*fsquare(x[j]-a);      /* w * (d*d) */
+| Distribution | R | Python | Parameters (R names) |
+|---|---|---|---|
+| Normal | `stats` | `dnorm`, `pnorm`, `qnorm` | `mean`, `sd` |
+| Laplace | greybox `d/p/q/rlaplace` | `d/p/q/rlaplace` | `mu`, `scale` |
+| S | greybox `ds`, `ps`, `qs`, `rs` | `ds`, `ps`, `qs`, `rs` | `mu`, `scale` |
+| Generalised Normal | greybox `d/p/q/rgnorm` | `d/p/q/rgnorm` | `mu`, `scale`, `shape=1` |
+| Asymmetric Laplace | greybox `d/p/q/ralaplace` | `d/p/q/ralaplace` | `mu`, `scale`, `alpha=0.5` |
+| Logistic, Student's t | `stats` | `d/p/q/rlogis`, `d/p/q/rt` | `location`, `scale`; `df` |
+| Log-Normal | `stats` | `dlnorm`, `plnorm`, `qlnorm` | `meanlog`, `sdlog` |
+| Log-Laplace, Log-S, Log-GN | — (internal to `alm()`) | `dllaplace`, `qllaplace`; `dls`, `qls`; `dlgnorm`, `qlgnorm` | `mu`, `scale` (, `shape`) |
+| Box-Cox Normal | greybox `d/p/q/rbcnorm` | `d/p/q/rbcnorm` | `mu`, `sigma`, `lambda` (Python `lambda_bc`) |
+| Folded Normal | greybox `d/p/q/rfnorm` | `d/p/q/rfnorm` | `mu`, `sigma` |
+| Rectified Normal | greybox `d/p/q/rrectnorm` | `d/p/q/rrectnorm` | `mu`, `sigma` |
+| Logit-Normal | greybox `d/p/q/rlogitnorm` | `d/p/q/rlogitnorm` | `mu`, `sigma` |
+| Three-parameter Log-Normal | greybox `d/p/q/rtplnorm` | — | `mu`, `sigma`, `shift` |
+| Inverse Gaussian | `statmod` | `d/p/q/rinvgauss` | `mean`, `dispersion` |
+| Gamma, Exponential | `stats` | `d/p/q/rgamma`, `d/p/q/rexp` | `shape`, `scale`; `rate` |
+| Chi-squared | `stats` | `d/p/q/rchisq` | `df`, `ncp` |
+| Poisson, Negative Binomial | `stats` | `d/p/q/rpois`, `d/p/q/rnbinom` | `lambda` (Python `lambda_`); `mu`, `size` |
+| Binomial, Geometric, Beta | `stats` | `d/p/q/rbinom`, `d/p/q/rgeom`, `d/p/q/rbeta` | `size`, `prob`; `prob`; `shape1`, `shape2` |
+
+Python has no `rnorm`, `rlnorm`, `rllaplace`, `rls` or `rlgnorm`, and no `pllaplace`, `pls` or `plgnorm`; use NumPy's generators for Normal draws. The densities take `log=`, and the CDFs and quantiles of the `stats` families take `lower_tail` and `log_p` (R's `lower.tail`, `log.p`). The old Python keywords `loc` and `scale` (for `mean`/`mu` and `sd`) still work with a `DeprecationWarning`.
+
+#### R
+
+```r
+library(greybox)
+dnorm(0)                                      # 0.3989422804
+pnorm(1.96)                                   # 0.9750021049
+qnorm(0.975)                                  # 1.9599639845
+dlaplace(0, mu=0, scale=1)                    # 0.5
+plaplace(0, mu=0, scale=1)                    # 0.5
+dgnorm(0, mu=0, scale=1, shape=2)             # 0.5641895835
+qalaplace(0.9, mu=0, scale=1, alpha=0.5)      # 3.2188758249
+rlaplace(3, mu=0, scale=1)
 ```
 
-Grouping that as `(w*d)*d` — the obvious transcription — rounds differently,
-because IEEE multiplication is not associative. On the first pass the two
-differ by one ULP on a handful of points; but each robustness iteration
-recomputes the weights from the previous pass's residuals, so the error
-compounds. On a 48-point series the third pass was out by 21 ULPs on 42 of the
-48 fitted values.
-
-This matters beyond `lowess` itself: `smooth`'s `msdecompose` takes the initial
-level and trend of every ADAM model from a smoothed series, so a ULP here
-becomes a different starting seed and a different backcast.
-
-Checked against R over 900 (series, span) combinations from the M1, M3 and
-Tourism competition data — all 900 agree exactly.
-
-### Discrete (log-link)
-
-Count data distributions using log-link: `mu = exp(X @ beta)`.
-
-| Code | Full Name | Extra Parameter | Use Case |
-|------|-----------|-----------------|----------|
-| `dpois` | Poisson | — | Count data where mean ≈ variance |
-| `dnbinom` | Negative Binomial | `size` (default var(y)) | Overdispersed count data (variance > mean) |
-| `dbinom` | Binomial | — | Binary/count with known number of trials |
-| `dgeom` | Geometric | — | Number of trials until first success |
-| `dchisq` | Chi-squared | `nu` (default 1) | Sum of squared normal variables |
-
-### Binary / occurrence
-
-These model binary (0/1) outcomes.
-
-| Code | Full Name | Link | Use Case |
-|------|-----------|------|----------|
-| `plogis` | Logistic CDF | logistic | Binary classification (logistic regression) |
-| `pnorm` | Normal CDF (probit) | probit | Binary classification (probit regression) |
-
-## Extra Parameters
-
-Some distributions require an additional parameter beyond the standard location and scale. If not provided by the user, ALM estimates it automatically.
-
-| Distribution | Parameter | R argument | Python argument | Default (if estimated) |
-|-------------|-----------|------------|-----------------|----------------------|
-| `dalaplace` | Quantile level | `alpha` | `alpha` | 0.5 |
-| `dgnorm` | Shape | `shape` | `shape` | 2.0 |
-| `dlgnorm` | Shape | `shape` | `shape` | 2.0 |
-| `dbcnorm` | Box-Cox lambda | `lambdaBC` | `lambda_bc` | 0.1 |
-| `dt` | Degrees of freedom | `nu` | `nu` | 2 |
-| `dchisq` | Degrees of freedom | `nu` | `nu` | 1 |
-| `dnbinom` | Size | `size` | `size` | var(y) |
-| `dfnorm` | — | — | — | Estimated as sd(y) |
-| `drectnorm` | — | — | — | Estimated as sd(y) |
-
-## Distribution Functions (Python)
-
-The `greybox.distributions` module provides `d/p/q/r` functions for each distribution:
-
-- **d** — density (PDF/PMF): `dnorm(x, loc=0, scale=1)`
-- **p** — cumulative distribution (CDF): `pnorm(q, loc=0, scale=1)`
-- **q** — quantile (inverse CDF): `qnorm(p, loc=0, scale=1)`
-- **r** — random generation: `rnorm(n, loc=0, scale=1)`
+#### Python
 
 ```python
 from greybox import distributions as dist
 
-# Normal distribution
-dist.dnorm(0, loc=0, scale=1)       # density at x=0
-dist.pnorm(1.96, loc=0, scale=1)    # CDF at q=1.96
-dist.qnorm(0.975, loc=0, scale=1)   # quantile at p=0.975
-dist.rnorm(100, loc=0, scale=1)     # 100 random draws
-
-# Laplace distribution
-dist.dlaplace(0, loc=0, scale=1)
-dist.plaplace(0, loc=0, scale=1)
-
-# Generalized Normal
-dist.dgnorm(0, loc=0, scale=1, shape=2)
+dist.dnorm(0)                                 # 0.3989422804014327
+dist.pnorm(1.96)                              # 0.9750021048517795
+dist.qnorm(0.975)                             # 1.959963984540054
+dist.dlaplace(0, mu=0, scale=1)               # 0.5
+dist.plaplace(0, mu=0, scale=1)               # 0.5
+dist.dgnorm(0, mu=0, scale=1, shape=2)        # 0.5641895835477563
+dist.qalaplace(0.9, mu=0, scale=1, alpha=0.5) # 3.218875824868201
+dist.rlaplace(3, mu=0, scale=1)
 ```
 
-## Using Distributions with ALM
+## Numerical accuracy
+
+The Python densities that the likelihoods depend on return R's bits, not merely values close to them, because a few ULPs per observation add up in a log-likelihood summed over a series and can move an optimiser.
+
+- **`dgamma`** computes its log-density with Loader's saddle-point form, as R's `stats::dgamma` does, in a native extension (`greybox._native_dgamma`). The direct formula `(a-1)*log(x) - x/s - lgamma(a) - a*log(s)` subtracts terms that nearly cancel as the shape `a` grows. `shape` and `scale` may vary per observation. R's boundary conventions are reproduced: `+Inf` at `q = 0` when `shape < 1`, `-log(scale)` at `shape == 1`, `-Inf` above; `-Inf` outside the support and for non-finite `q`; `NaN` for an invalid parameter. Installing greybox from source compiles the extension and needs a C++ compiler; if the extension is missing (a source tree on the path without a build), `dgamma` falls back to SciPy.
+- **`dnorm` and `dlnorm`** follow R's nmath term by term rather than `scipy.stats`: the correctly rounded constant `0.9189385332046727418` (SciPy's `log(sqrt(2*pi))` is 1 ULP low), division by `sigma` before squaring with `z` split as `z1 + z2` (`|z2| <= 2^-16`) so that `z1*z1` is exact, and `dlnorm` computed from `log(q)` directly. A zero `sd` is a point mass at the mean, a negative one gives `NaN`, and `dlnorm` is zero on `q <= 0`.
+
+`dbcnorm` and `drectnorm` use these functions. `point_lik()` uses `dnorm` for the Normal, and SciPy's `norm.logcdf` / `logistic.logcdf` for the binary `pnorm` / `plogis` models.
+
+Measured with R 4.6.1 (greybox 2.0.12) and Python 3.14.4 (greybox 1.0.11): on 2000 random arguments each, with shapes 0.3, 143 and 10000 for `dgamma`, the three log-densities are bit-identical to R.
 
 ```r
-# R — Laplace regression
-model <- alm(y ~ x1 + x2, data, distribution="dlaplace")
-
-# R — Quantile regression (median)
-model <- alm(y ~ x1 + x2, data, distribution="dalaplace", alpha=0.5)
-
-# R — Poisson count model
-model <- alm(count ~ x1 + x2, data, distribution="dpois")
+# R
+set.seed(1); N <- 2000
+q <- rgamma(N, 2, 3); sh <- rep(c(0.3, 143, 10000), length.out=N); sc <- runif(N, 0.001, 2)
+x <- rnorm(N, 0, 50); m <- rnorm(N); s <- runif(N, 0.01, 5)
+writeBin(c(q, sh, sc, x, m, s, dgamma(q, shape=sh, scale=sc, log=TRUE),
+           dnorm(x, m, s, log=TRUE), dlnorm(q, m, s, log=TRUE)), "dens.bin")
 ```
 
 ```python
-# Python — Laplace regression
-from greybox import ALM, formula
-y, X = formula("y ~ x1 + x2", data)
-model = ALM(distribution="dlaplace")
-model.fit(X, y)
+# Python
+import numpy as np
+from greybox import distributions as dist
 
-# Python — Quantile regression (90th percentile)
-model = ALM(distribution="dalaplace", alpha=0.9)
-model.fit(X, y)
-
-# Python — Poisson count model
-model = ALM(distribution="dpois")
-model.fit(X, y)
+q, sh, sc, x, m, s, G, N, L = np.fromfile("dens.bin").reshape(9, 2000)
+print((dist.dgamma(q, shape=sh, scale=sc, log=True) == G).sum(),   # 2000
+      (dist.dnorm(x, mean=m, sd=s, log=True) == N).sum(),          # 2000
+      (dist.dlnorm(q, meanlog=m, sdlog=s, log=True) == L).sum())   # 2000
 ```
+
+The accuracy of `lowess()` is on [[Smoothers]].
 
 ## References
 
-- Svetunkov, I. (2023). Statistics for Business Analytics. [https://openforecast.org/sba/](https://openforecast.org/sba/)
+- Svetunkov, I. (2023). *Statistics for Business Analytics*. https://openforecast.org/sba/
+- Loader, C. (2000). Fast and accurate computation of binomial probabilities. Technical report.

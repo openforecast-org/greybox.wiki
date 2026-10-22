@@ -263,7 +263,7 @@ ax = res.plot()        # matplotlib Axes
 - Mirrors the R algorithm one-to-one; categorical decisions (`name`, `type`, `new`, `obsolete`, `stockouts$start`/`$end`) match R exactly on the same input.
 - The information criteria of the candidate models agree with R to 10 decimals on the examples above (both use NLopt).
 - Stockout positions in `stockouts.start` / `stockouts.end` are reported as 1-based indices to match R; the `dummy`, `new`, and `obsolete` arrays are positional (binary) vectors of length `n` and behave identically in both languages.
-- The internal smoothing steps use [[LOWESS and SuperSmoother|Smoothers]], which match R to machine precision.
+- The internal smoothing steps use [[LOWESS and SuperSmoother|Smoothers]], which match R as measured on that page.
 
 
 ## References

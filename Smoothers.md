@@ -2,7 +2,7 @@
 ---
 title: Smoothers — LOWESS and SuperSmoother
 slug: Smoothers
-summary: Non-parametric scatterplot smoothers lowess() (Cleveland) and supsmu() (Friedman), matching R's stats to machine precision.
+summary: Non-parametric scatterplot smoothers lowess() (Cleveland) and supsmu() (Friedman): R's stats functions and their Python ports in greybox.
 status: stable
 applies_to: [r, python]
 related: [AID, EDA, Home]
@@ -24,7 +24,7 @@ supsmu(x, y, wt, span = "cv", periodic = FALSE, bass = 0, trace = FALSE)
 ### Python
 
 ```python
-def lowess(x, y=None, f=2/3, iter=3, delta=None): ...          # returns {"x", "y"}
+def lowess(x, y=None, f=2 / 3, iter=3, delta=None): ...            # returns {"x", "y"}
 def supsmu(x, y, wt=None, span="cv", periodic=False, bass=0.0): ...  # returns {"x", "y"}
 ```
 
@@ -35,7 +35,7 @@ def supsmu(x, y, wt=None, span="cv", periodic=False, bass=0.0): ...  # returns {
 - **`lowess()`** — Cleveland's locally-weighted scatterplot smoother (1979). Robust to outliers via iterative reweighting.
 - **`supsmu()`** — Friedman's variable-span SuperSmoother (1984). Picks the bandwidth locally via cross-validated residuals.
 
-In R both are part of base `stats`; in Python they are implemented as native pybind11 extensions inside `greybox` and reproduce R outputs to ~1e-15 (machine precision). They are also used internally by [[AID]]: LOWESS smooths the inter-demand intervals for stockout detection and SuperSmoother builds the demand-size regressor.
+In R both are part of base `stats`; in Python they are native pybind11 extensions inside `greybox` (see [Parity with R](#parity-with-r)). They are also used internally by [[AID]]: LOWESS smooths the inter-demand intervals for stockout detection and SuperSmoother builds the demand-size regressor.
 
 
 ## lowess — Cleveland's LOWESS
@@ -128,13 +128,16 @@ The Python port is a direct translation of R's FORTRAN `supsmu` (from `stats/src
 | span      | `span`     | `span`     | `numeric` or `"cv"` / `float` or `"cv"` | `"cv"` | Fixed span in `(0, 1]`, or `"cv"` (alias `0`) for cross-validated automatic selection. |
 | periodic  | `periodic` | `periodic` | `logical` / `bool` | `FALSE` / `False` | If `TRUE`, treat `x` as periodic in `[0, 1]`. |
 | bass tone | `bass`     | `bass`     | `numeric` / `float` | `0` | Bass-tone control in `[0, 10]`; larger values bias span selection toward more smoothing. Values outside the range disable the adjustment. |
+| trace     | `trace`    | —          | `logical` | `FALSE` | R only: print the progress of the cross-validation. |
 
 ### Return Value
 
 | Implementation | Return |
 |---|---|
-| R | `list` with `$x` (sorted x) and `$y` (smoothed) |
-| Python | `dict` with keys `"x"` and `"y"` (both `numpy.ndarray`) |
+| R | `list` with `$x` (the sorted unique x) and `$y` (smoothed) |
+| Python | `dict` with keys `"x"` and `"y"` (both `numpy.ndarray`), the same values |
+
+With tied `x` values, both return one point per unique `x`.
 
 ### Examples
 
@@ -213,8 +216,44 @@ plt.show()
 ## Notes on the Python implementation
 
 - Top-level import: `from greybox import lowess, supsmu`.
-- Both functions are thin Python wrappers around C++/pybind11 extensions (`greybox._native_lowess`, `greybox._native_supsmu`). They reproduce R's outputs to within ~1e-15 on the same inputs.
-- The Python API returns a `dict` rather than an R-style `list`; access values with `result["x"]` and `result["y"]`.
+- Both are Python wrappers around C++ extensions (`greybox._native_lowess`, `greybox._native_supsmu`), and return a `dict` rather than R's list: `result["x"]`, `result["y"]`.
+
+<a id="parity-with-r"></a>
+## Parity with R
+
+Measured with R 4.6.1 and Python 3.14.4 (greybox 1.0.11), on the inputs written by the R block below:
+
+| Call | Result |
+|---|---|
+| `supsmu(x, y)`, `supsmu(x, y, span=0.3)` | bit-identical |
+| `supsmu()` with tied `x` (80 points, 50 unique), default and `bass=5` | bit-identical, the same 50 unique `x` |
+| `lowess(x, y, f=0.4)` | bit-identical |
+| `lowess()` with tied `x` | differs from R by up to 1.3e-15 (73 of 80 values differ in the last bits) |
+
+R's `lowest()` computes the weighted spread of `x` as `w[j]*fsquare(x[j]-a)`, i.e. `w * (d*d)`. The Python port keeps that grouping: `(w*d)*d` rounds differently, and each robustness iteration recomputes the weights from the previous residuals, so a one-ULP difference compounds over the passes.
+
+`smooth`'s `msdecompose` takes the initial level and trend of every ADAM model from a smoothed series, so a ULP in `lowess` becomes a different starting point of the optimiser in `smooth`.
+
+```r
+# R
+set.seed(0); x <- seq(0, 6, length.out=60); y <- sin(x) + rnorm(60, 0, 0.2)
+set.seed(5); xt <- round(runif(80, 0, 8), 1); yt <- sin(xt) + rnorm(80, 0, 0.3)
+writeBin(c(x, y, xt, yt), "sm.bin")
+writeBin(c(lowess(x, y, f=0.4)$y, supsmu(x, y)$y, supsmu(xt, yt)$y,
+           supsmu(xt, yt, bass=5)$y, lowess(xt, yt)$y), "smr.bin")
+```
+
+```python
+# Python
+import numpy as np
+from greybox import lowess, supsmu
+
+v = np.fromfile("sm.bin"); x, y, xt, yt = v[:60], v[60:120], v[120:200], v[200:]
+r = np.fromfile("smr.bin")
+p = np.concatenate([lowess(x, y, f=0.4)["y"], supsmu(x, y)["y"], supsmu(xt, yt)["y"],
+                    supsmu(xt, yt, bass=5)["y"], lowess(xt, yt)["y"]])
+np.abs(p - r)[:220].max(), np.abs(p - r)[220:].max()   # 0.0, 1.3e-15
+```
 
 ## References
 

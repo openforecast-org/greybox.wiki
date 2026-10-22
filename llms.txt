@@ -23,15 +23,15 @@ exists in Python but missing features compared to R.
 
 ## Core estimator
 
-- [ALM](https://github.com/openforecast-org/greybox/wiki/ALM) — `alm()` (R) / `ALM` (Python). Stable. Augmented Linear Model: 26 distributions, 7 loss functions.
-- [CALM](https://github.com/openforecast-org/greybox/wiki/CALM) — `calm()` / `CALM`. Stable. Combination of ALMs (model averaging by information criteria).
-- [stepwise](https://github.com/openforecast-org/greybox/wiki/stepwise) — `stepwise()` / `stepwise`. Stable. Forward stepwise variable selection.
-- [distributions](https://github.com/openforecast-org/greybox/wiki/distributions) — `d/p/q/r` functions. Stable. Distribution families used by ALM; `dgamma` uses R's saddle-point algorithm in a native extension for accuracy at large shape; `dnorm`/`dlnorm` follow R's nmath grouping and are bit-identical to R; `lowess` matches R's `stats::lowess` bit for bit.
+- [ALM](https://github.com/openforecast-org/greybox/wiki/ALM) — `alm()` (R) / `ALM` (Python). Stable. Augmented Linear Model: 25 distributions in R (26 in Python, with `dchisq`), 8 losses in R (7 in Python, without `QUALE`) plus custom losses, occurrence and scale models, AR/I terms.
+- [CALM](https://github.com/openforecast-org/greybox/wiki/CALM) — `calm()` / `CALM`. Stable. Combination of ALMs on subsets of the regressors, weighted by information criteria (brute force, or around the stepwise model).
+- [stepwise](https://github.com/openforecast-org/greybox/wiki/stepwise) — `stepwise()` / `stepwise`. Stable. Forward selection of regressors by partial correlations and an information criterion.
+- [distributions](https://github.com/openforecast-org/greybox/wiki/distributions) — `d/p/q/r` functions. Stable. Distribution families of ALM and their density/CDF/quantile/random functions; `dgamma`, `dnorm` and `dlnorm` are bit-identical to R.
 
 ## Exploratory data analysis
 
 - [EDA](https://github.com/openforecast-org/greybox/wiki/EDA) — `stick()` (R and Python). Stable. Seasonality/Trend/Irregular (STI) variance decomposition: an ANOVA of the series on seasonal and trend factors reports the share of total variation explained by each component (the shares sum to one).
-- [Smoothers](https://github.com/openforecast-org/greybox/wiki/Smoothers) — `lowess()`, `supsmu()` (R and Python). Stable. Non-parametric scatterplot smoothers (Cleveland LOWESS, Friedman SuperSmoother).
+- [Smoothers](https://github.com/openforecast-org/greybox/wiki/Smoothers) — `lowess()`, `supsmu()` (R and Python). Stable. Non-parametric scatterplot smoothers (Cleveland LOWESS, Friedman SuperSmoother), with their measured parity with R.
 
 ## Demand analysis
 
