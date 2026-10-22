@@ -2,7 +2,7 @@
 ---
 title: Measures — Forecast Accuracy Metrics
 slug: measures
-summary: Point, interval, quantile and half-moment forecast error measures.
+summary: Point, relative, interval, quantile and half-moment error measures, and the measures() bundle of sixteen of them.
 status: stable
 applies_to: [r, python]
 related: [Home, ALM, rolling_origin, EDA]
@@ -11,12 +11,23 @@ related: [Home, ALM, rolling_origin, EDA]
 
 # Measures — Forecast Accuracy Metrics
 
+greybox computes error measures of point forecasts (scale-dependent, percentage, scaled and relative), of prediction intervals, of quantiles, and the half-moment measures of a distribution. `measures()` returns sixteen of them at once.
+
 ## Function signatures
 
 ### R
 
 ```r
 measures(holdout, forecast, actual, digits=NULL, benchmark=c("naive","mean"))
+
+ME(holdout, forecast, na.rm=TRUE)            # also MAE, MSE, MPE, MAPE, MRE
+MASE(holdout, forecast, scale, na.rm=TRUE)   # also RMSSE, SAME, sMSE, sPIS, sCE
+rMAE(holdout, forecast, benchmark, na.rm=TRUE)   # also rRMSE, rAME, GMRAE
+MIS(holdout, lower, upper, level=0.95, na.rm=TRUE)
+sMIS(holdout, lower, upper, scale, level=0.95, na.rm=TRUE)
+rMIS(holdout, lower, upper, benchmarkLower, benchmarkUpper, level=0.95, na.rm=TRUE)
+pinball(holdout, forecast, level, loss=1, na.rm=TRUE)
+hm(x, C=mean(x, na.rm=TRUE), ...)            # also ham, asymmetry, extremity, cextremity
 ```
 
 ### Python
@@ -29,274 +40,182 @@ def measures(
     digits: int | None = None,
     benchmark: Literal["naive", "mean"] = "naive",
 ) -> dict: ...
+
+def me(holdout=None, forecast=None, na_rm=True, *, actual=None) -> float: ...
+#   also mae, mse, rmse, mpe, mape; mre returns a complex
+def mase(holdout=None, forecast=None, scale=None, na_rm=True, *, actual=None) -> float: ...
+#   also rmsse, same, smse, spis, sce
+def rmae(holdout=None, forecast=None, benchmark=None, na_rm=True, *, actual=None) -> float: ...
+#   also rrmse, rame, gmrae
+def mis(holdout=None, lower=None, upper=None, level=0.95, na_rm=True, *, actual=None) -> float: ...
+def smis(holdout=None, lower=None, upper=None, scale=None, level=0.95, na_rm=True, *, actual=None) -> float: ...
+def rmis(holdout=None, lower=None, upper=None, benchmark_lower=None, benchmark_upper=None,
+         level=0.95, na_rm=True, *, actual=None) -> float: ...
+def pinball(holdout, forecast, level, loss=1, na_rm=True) -> float: ...
+def hm(x, C=None, *, center=None) -> complex: ...
+#   also ham, asymmetry, extremity (float), cextremity (complex)
 ```
 
-## Overview
+All are importable from `greybox`. Python's `actual=` is a keyword alias of `holdout`, and `center=` of `C`.
 
-The forecast accuracy metrics are organized across three modules:
+## Point measures
 
-- **`greybox.point_measures`** — Point forecast measures (ME, MAE, MSE, RMSE, MPE, MAPE, MASE, etc.) and convenience function (`measures()`)
-- **`greybox.quantile_measures`** — Quantile scoring (`pinball()`) and interval scoring (`mis()`, `smis()`, `rmis()`)
-- **`greybox.hm`** — Half-moment measures (`hm()`, `ham()`, `asymmetry()`, `extremity()`, `cextremity()`) and Mean Root Error (`mre()`)
+`y` is the holdout, `f` the forecast, `e = y - f`.
 
-## Point Forecast Measures
+| Measure | Formula | R | Python |
+|---|---|---|---|
+| ME | `mean(e)` | `ME()` | `me()` |
+| MAE | `mean(\|e\|)` | `MAE()` | `mae()` |
+| MSE | `mean(e^2)` | `MSE()` | `mse()` |
+| RMSE | `sqrt(MSE)` | — | `rmse()` |
+| MRE | `mean(sqrt(e))` (complex) | `MRE()` | `mre()` |
+| MPE | `mean(e / y)` | `MPE()` | `mpe()` |
+| MAPE | `mean(\|e\| / \|y\|)` | `MAPE()` | `mape()` |
 
-### Scale-dependent measures
-
-| Measure | Formula | R Function | Python Function | Description |
-|---------|---------|------------|-----------------|-------------|
-| ME | `mean(y - f)` | `ME(actual, forecast)` | `me(actual, forecast)` | Mean Error — measures bias |
-| MAE | `mean(\|y - f\|)` | `MAE(actual, forecast)` | `mae(actual, forecast)` | Mean Absolute Error |
-| MSE | `mean((y - f)^2)` | `MSE(actual, forecast)` | `mse(actual, forecast)` | Mean Squared Error — penalizes large errors |
-| RMSE | `sqrt(MSE)` | `RMSE(actual, forecast)` | `rmse(actual, forecast)` | Root MSE — same units as data |
-
-### Percentage measures
-
-| Measure | Formula | R Function | Python Function | Description |
-|---------|---------|------------|-----------------|-------------|
-| MPE | `mean((y - f) / y) * 100` | `MPE(actual, forecast)` | `mpe(actual, forecast)` | Mean Percentage Error — percentage bias |
-| MAPE | `mean(\|y - f\| / \|y\|) * 100` | `MAPE(actual, forecast)` | `mape(actual, forecast)` | Mean Absolute Percentage Error — undefined when y=0 |
+MPE and MAPE are fractions, not percentages, in both languages.
 
 ### Scaled measures
 
-| Measure | Formula | R Function | Python Function | Description |
-|---------|---------|------------|-----------------|-------------|
-| MASE | `MAE / mean(\|diff(y)\|)` | `MASE(actual, forecast)` | `mase(actual, forecast, scale)` | Mean Absolute Scaled Error (Hyndman & Koehler, 2006) |
-| RMSSE | `sqrt(MSE / mean(diff(y)^2))` | `RMSSE(actual, forecast)` | `rmsse(actual, forecast, scale)` | Root Mean Squared Scaled Error (M5 Competition) |
-| SAME | `\|ME\| / mean(\|diff(y)\|)` | — | `same(actual, forecast, scale)` | Scaled Absolute Mean Error — scaled bias |
-| sMSE | `MSE / scale^2` | `sMSE(actual, forecast, scale)` | `smse(actual, forecast, scale)` | Scaled MSE (Petropoulos & Kourentzes, 2015) |
-| sCE | `sum(y - f) / scale` | `sCE(actual, forecast, scale)` | `sce(actual, forecast, scale)` | Scaled Cumulative Error |
-| sPIS | `sum(cumsum(f - y)) / scale` | `sPIS(actual, forecast, scale)` | `spis(actual, forecast, scale)` | Scaled Periods-In-Stock (Wallstrom & Segerstedt, 2010) |
+| Measure | Formula | R | Python |
+|---|---|---|---|
+| MASE | `MAE / scale` | `MASE(holdout, forecast, scale)` | `mase()` |
+| RMSSE | `sqrt(MSE / scale)` | `RMSSE()` | `rmsse()` |
+| SAME | `\|ME\| / scale` | `SAME()` | `same()` |
+| sMSE | `MSE / scale` | `sMSE()` | `smse()` |
+| sCE | `sum(e) / scale` | `sCE()` | `sce()` |
+| sPIS | `sum(cumsum(-e)) / scale` | `sPIS()` | `spis()` |
 
-### Relative measures (require benchmark forecast)
+The scale is the caller's: typically `mean(abs(diff(insample)))` for MASE and SAME, `mean(diff(insample)^2)` for RMSSE, and the in-sample mean for sCE and sPIS. sMSE expects an already squared scale, e.g. `mean(insample)^2`. R requires `scale`. Python makes it optional in `mase()`, `rmsse()` and `same()`, where it defaults to the mean absolute (squared) difference of the **holdout**, not of the in-sample data; `smse()`, `sce()` and `spis()` require it.
 
-| Measure | Formula | R Function | Python Function | Description |
-|---------|---------|------------|-----------------|-------------|
-| rMAE | `MAE / MAE_bench` | `rMAE(actual, forecast, bench)` | `rmae(actual, forecast, benchmark)` | Relative MAE (Davydenko & Fildes, 2013) |
-| rRMSE | `RMSE / RMSE_bench` | `rRMSE(actual, forecast, bench)` | `rrmse(actual, forecast, benchmark)` | Relative RMSE |
-| rAME | `\|ME\| / \|ME_bench\|` | `rAME(actual, forecast, bench)` | `rame(actual, forecast, benchmark)` | Relative Absolute Mean Error |
-| GMRAE | `exp(mean(log(\|e\| / \|e_bench\|)))` | `GMRAE(actual, forecast, bench)` | `gmrae(actual, forecast, benchmark)` | Geometric Mean Relative Absolute Error |
+### Relative measures
 
-## Quantile Measures
+| Measure | Formula | R | Python |
+|---|---|---|---|
+| rMAE | `MAE / MAE(benchmark)` | `rMAE(holdout, forecast, benchmark)` | `rmae()` |
+| rRMSE | `RMSE / RMSE(benchmark)` | `rRMSE()` | `rrmse()` |
+| rAME | `\|ME\| / \|ME(benchmark)\|` | `rAME()` | `rame()` |
+| GMRAE | `exp(mean(log(\|e\| / \|e_benchmark\|)))` | `GMRAE()` | `gmrae()` |
 
-### `pinball()` — Pinball cost function
+Values below 1 mean the forecast beats the benchmark.
 
-The pinball function measures the quality of quantile or expectile forecasts.
+## Interval and quantile measures
 
-```python
-from greybox.quantile_measures import pinball
-
-holdout = np.array([1, 2, 3, 4, 5])
-forecast = np.array([1.1, 2.0, 3.2, 3.9, 5.1])
-
-pinball(holdout, forecast, level=0.5)    # Median pinball
-pinball(holdout, forecast, level=0.975)  # Upper quantile
-pinball(holdout, forecast, level=0.025)  # Lower quantile
-```
-
-**Parameters:**
-
-| Parameter | Type | Default | Description |
-|-----------|------|---------|-------------|
-| `holdout` | `np.ndarray` | — | Actual values |
-| `forecast` | `np.ndarray` | — | Forecasted quantile/expectile values |
-| `level` | `float` | — | Quantile level (e.g., 0.5 for median, 0.975 for upper) |
-| `loss` | `int` | `1` | 1 = L1 (quantile loss), 2 = L2 (expectile loss) |
-| `na_rm` | `bool` | `True` | Remove NA values |
-
-**Formulas:**
-
-For quantiles (loss=1):
-```
-pinball = (1 - level) * sum(|e| * I(e <= 0)) + level * sum(|e| * I(e > 0))
-where e = holdout - forecast
-```
-
-For expectiles (loss=2):
-```
-pinball = (1 - level) * sum(e^2 * I(e <= 0)) + level * sum(e^2 * I(e > 0))
-```
-
-## Interval Forecast Measures
-
-```python
-from greybox.quantile_measures import mis, smis, rmis
-```
-
-| Measure | R Function | Python Function | Description |
-|---------|------------|-----------------|-------------|
-| MIS | `MIS(actual, lower, upper, level)` | `mis(actual, lower, upper, level)` | Mean Interval Score (Gneiting & Raftery, 2007) |
-| sMIS | `sMIS(actual, lower, upper, scale, level)` | `smis(actual, lower, upper, scale, level)` | Scaled MIS |
-| rMIS | — | `rmis(actual, lower, upper, bench_lower, bench_upper, level)` | Relative MIS |
-
-The MIS rewards narrow intervals and penalizes when actuals fall outside:
+| Measure | R | Python | Description |
+|---|---|---|---|
+| MIS | `MIS(holdout, lower, upper, level)` | `mis()` | Mean Interval Score |
+| sMIS | `sMIS(holdout, lower, upper, scale, level)` | `smis()` | MIS divided by `scale` |
+| rMIS | `rMIS(holdout, lower, upper, benchmarkLower, benchmarkUpper, level)` | `rmis(..., benchmark_lower, benchmark_upper, level)` | MIS relative to a benchmark interval |
+| Pinball | `pinball(holdout, forecast, level, loss=1)` | `pinball()` | `loss=1` for quantiles, `2` for expectiles |
 
 ```
-MIS = mean(upper - lower + (2/alpha) * (lower - y) * I(y < lower) + (2/alpha) * (y - upper) * I(y > upper))
-where alpha = 1 - level
+MIS = mean(upper - lower + (2/α)(lower - y) I(y < lower) + (2/α)(y - upper) I(y > upper)),  α = 1 - level
+pinball = (1 - level) Σ |e|^loss I(e <= 0) + level Σ |e|^loss I(e > 0)
 ```
 
-## Half-Moment Measures
+## Half-moment measures
 
-The half-moment measures (from `greybox.hm`) characterize distribution asymmetry and extremity using square root transformations. They are based on the concept of the Half Central Moment (Svetunkov, Kourentzes & Svetunkov, 2023).
+Based on the half central moment `hm(x, C) = mean(sqrt(x - C))`, a complex number (Svetunkov, Kourentzes and Svetunkov, 2023). `C` defaults to the mean of `x`.
 
-```python
-from greybox.hm import hm, ham, asymmetry, extremity, cextremity, mre
-```
+| Function | Returns | Description |
+|---|---|---|
+| `hm(x, C)` | complex | Half moment. |
+| `ham(x, C)` | real | Half absolute moment, `mean(sqrt(\|x - C\|))`. |
+| `asymmetry(x, C)` | real in [-1, 1] | `1 - Arg(hm) / (π/4)`: 1 when all values are above `C`, -1 when all are below, 0 when symmetric. |
+| `extremity(x, C)` | real | Heaviness of the tails. |
+| `cextremity(x, C)` | complex | Complex extremity. |
 
-| Function | Signature | Returns | Description |
-|----------|-----------|---------|-------------|
-| `hm` | `hm(x, center=None)` | `complex` | Half Moment — `mean(sqrt(x - C))` where C defaults to `mean(x)` |
-| `ham` | `ham(x, center=None)` | `float` | Half Absolute Moment — `mean(sqrt(\|x - C\|))` |
-| `asymmetry` | `asymmetry(x, center=None)` | `float` | Asymmetry coefficient — range [-1, 1], 0 = symmetric |
-| `extremity` | `extremity(x, center=None)` | `float` | Extremity coefficient — measures tail heaviness |
-| `cextremity` | `cextremity(x, center=None)` | `complex` | Complex Extremity — captures both magnitude and phase |
-| `mre` | `mre(actual, forecast)` | `float` | Mean Root Error (Kourentzes, 2014) — `Re(mean(sqrt(y - f)))` |
+`asymmetry(c(5,6,7), C=0)` is 1 and `asymmetry(c(-5,-6), C=0)` is -1 in both languages.
 
-**Notes:**
+## measures()
 
-- `hm()` returns a complex number because `sqrt(x - C)` is complex when `x < C`.
-- `asymmetry()` is computed as `1 - Arg(hm(x)) / (pi/4)`. Values: 1 = all below center, 0 = symmetric, -1 = all above center.
-- For all functions, `center` defaults to `mean(x)` when not provided.
-- `mre()` is the real part of `hm()` applied to forecast errors.
+`measures(holdout, forecast, actual)` uses the in-sample data `actual` for the scales and for the benchmark (`"naive"`: the last in-sample value; `"mean"`: the in-sample mean). It returns ME, MAE, MSE, MPE, MAPE, sCE, sMAE, sMSE, MASE, RMSSE, SAME, rMAE, rRMSE, rAME, asymmetry (of the errors around zero) and sPIS: a named vector in R, a dict in Python. `digits` rounds them.
 
-## Convenience Functions
-
-### `measures()` — Comprehensive evaluation with training data
-
-```python
-# Python
-from greybox.point_measures import measures
-
-# holdout = test actuals, forecast = predictions, actual = training data
-result = measures(holdout, forecast, actual_train, digits=4, benchmark="naive")
-# Returns dict with: ME, MAE, MSE, MPE, MAPE, sCE, sMAE, sMSE, MASE,
-#                     RMSSE, SAME, rMAE, rRMSE, rAME, asymmetry, sPIS
-```
-
-```r
-# R
-measures(holdout, forecast, actual_train, digits=4)
-```
+R also has `accuracy()`, which applies `measures()` to a fitted model and its holdout (see [[Roadmap]]).
 
 ## Examples
 
-### Individual Measures
+### R
 
 ```r
-# R
-actual <- c(1, 2, 3, 4, 5, 6, 7, 8, 9, 10)
-forecast <- c(1.1, 2.0, 3.2, 3.9, 5.1, 6.0, 7.1, 8.0, 9.2, 10.1)
+library(greybox)
+insample <- c(5, 7, 6, 8, 9, 8, 10, 11, 10, 12)
+holdout <- c(11, 13, 12, 14, 13)
+forecast <- c(11.5, 12.0, 12.5, 13.0, 13.5)
+benchmark <- rep(mean(insample), 5)
 
-MAE(actual, forecast)     # 0.12
-MSE(actual, forecast)     # 0.018
-MAPE(actual, forecast)    # percentage error
+MAE(holdout, forecast)                                      # 0.7
+MSE(holdout, forecast)                                      # 0.55
+MAPE(holdout, forecast)                                     # 0.05478688
+MASE(holdout, forecast, mean(abs(diff(insample))))          # 0.4846154
+RMSSE(holdout, forecast, mean(diff(insample)^2))            # 0.4855042
+sMSE(holdout, forecast, mean(insample)^2)                   # 0.007436452
+sPIS(holdout, forecast, mean(insample))                     # -0.1744186
+rMAE(holdout, forecast, benchmark)                          # 0.175
+GMRAE(holdout, forecast, benchmark)                         # 0.1710741
+MRE(holdout, forecast)                                      # 0.4+0.4242641i
+
+lower <- forecast - 1.5; upper <- forecast + 1.5
+MIS(holdout, lower, upper, level=0.95)                      # 3
+rMIS(holdout, lower, upper, benchmark-2, benchmark+2)       # 0.03571429
+pinball(holdout, forecast, level=0.5)                       # 1.75
+
+e <- holdout - forecast
+hm(e)                                                       # 0.3794733+0.464758i
+asymmetry(e)                                                # -0.1281884
+
+round(measures(holdout, forecast, insample), 4)
+#     ME    MAE    MSE    MPE   MAPE    sCE   sMAE   sMSE   MASE  RMSSE   SAME
+# 0.1000 0.7000 0.5500 0.0046 0.0548 0.0581 0.0814 0.0074 0.4846 0.4855 0.0692
+#   rMAE  rRMSE   rAME asymmetry   sPIS
+# 0.7000 0.6268 0.1667   -0.0375 -0.1744
 ```
 
+### Python
+
 ```python
-# Python
 import numpy as np
-from greybox.point_measures import mae, mse, rmse, mape, mase
+import greybox as g
 
-actual = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-forecast = np.array([1.1, 2.0, 3.2, 3.9, 5.1, 6.0, 7.1, 8.0, 9.2, 10.1])
+insample = np.array([5, 7, 6, 8, 9, 8, 10, 11, 10, 12.])
+holdout = np.array([11, 13, 12, 14, 13.])
+forecast = np.array([11.5, 12.0, 12.5, 13.0, 13.5])
+benchmark = np.full(5, insample.mean())
 
-print(f"MAE:  {mae(actual, forecast):.4f}")
-print(f"MSE:  {mse(actual, forecast):.4f}")
-print(f"RMSE: {rmse(actual, forecast):.4f}")
-print(f"MAPE: {mape(actual, forecast):.2f}%")
-print(f"MASE: {mase(actual, forecast):.4f}")
+g.mae(holdout, forecast)                                    # 0.7
+g.mse(holdout, forecast)                                    # 0.55
+g.rmse(holdout, forecast)                                   # 0.7416198
+g.mape(holdout, forecast)                                   # 0.0547869
+g.mase(holdout, forecast, np.mean(np.abs(np.diff(insample))))  # 0.4846154
+g.rmsse(holdout, forecast, np.mean(np.diff(insample) ** 2)) # 0.4855042
+g.smse(holdout, forecast, insample.mean() ** 2)             # 0.0074365
+g.spis(holdout, forecast, insample.mean())                  # -0.1744186
+g.rmae(holdout, forecast, benchmark)                        # 0.175
+g.gmrae(holdout, forecast, benchmark)                       # 0.1710741
+g.mre(holdout, forecast)                                    # (0.4+0.4242640687j)
+g.mase(holdout, forecast)                                   # 0.4666667: the scale of the holdout
+
+lower, upper = forecast - 1.5, forecast + 1.5
+g.mis(holdout, lower, upper, level=0.95)                    # 3.0
+g.rmis(holdout, lower, upper, benchmark - 2, benchmark + 2) # 0.0357143
+g.pinball(holdout, forecast, level=0.5)                     # 1.75
+
+e = holdout - forecast
+g.hm(e)                                                     # (0.3794733+0.464758j)
+g.asymmetry(e)                                              # -0.1281884
+
+g.measures(holdout, forecast, insample)
+# {'ME': 0.1, 'MAE': 0.7, 'MSE': 0.55, 'MPE': 0.0046, 'MAPE': 0.0548, 'sCE': 0.0581,
+#  'sMAE': 0.0814, 'sMSE': 0.0074, 'MASE': 0.4846, 'RMSSE': 0.4855, 'SAME': 0.0692,
+#  'rMAE': 0.7, 'rRMSE': 0.6268, 'rAME': 0.1667, 'asymmetry': -0.0375, 'sPIS': -0.1744}   (rounded)
 ```
-
-### Relative Measures with Benchmark
-
-```python
-# Python
-from greybox.point_measures import rmae, rrmse
-
-# Compare against a naive forecast (last value repeated)
-benchmark = np.full_like(forecast, actual[-1])
-
-print(f"rMAE:  {rmae(actual, forecast, benchmark):.4f}")
-print(f"rRMSE: {rrmse(actual, forecast, benchmark):.4f}")
-# Values < 1 mean the forecast is better than the benchmark
-```
-
-### Interval Score
-
-```python
-# Python
-from greybox.quantile_measures import mis
-
-actual = np.array([1, 2, 3, 4, 5])
-lower = np.array([0.5, 1.5, 2.5, 3.5, 4.5])
-upper = np.array([1.5, 2.5, 3.5, 4.5, 5.5])
-
-score = mis(actual, lower, upper, level=0.95)
-print(f"MIS: {score:.4f}")
-```
-
-### Pinball Loss
-
-```python
-# Python
-from greybox.quantile_measures import pinball
-
-holdout = np.array([1, 2, 3, 4, 5])
-forecast_median = np.array([1.1, 2.0, 3.2, 3.9, 5.1])
-forecast_upper = np.array([1.5, 2.5, 3.5, 4.5, 5.5])
-
-# Pinball at median
-print(f"Pinball (median): {pinball(holdout, forecast_median, level=0.5):.4f}")
-# Pinball at 97.5th percentile
-print(f"Pinball (upper):  {pinball(holdout, forecast_upper, level=0.975):.4f}")
-```
-
-### Half-Moment Analysis
-
-```python
-# Python
-import numpy as np
-from greybox.hm import hm, ham, asymmetry, extremity, mre
-
-x = np.array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-
-print(f"Half Moment:  {hm(x)}")
-print(f"HAM:          {ham(x):.4f}")
-print(f"Asymmetry:    {asymmetry(x):.4f}")
-print(f"Extremity:    {extremity(x):.4f}")
-
-# MRE for forecast evaluation
-actual = np.array([1, 2, 3, 4, 5])
-forecast = np.array([1.1, 2.0, 3.2, 3.9, 5.1])
-print(f"MRE:          {mre(actual, forecast):.4f}")
-```
-
-## Implementation Status
-
-| Measure | R | Python |
-|---------|---|--------|
-| ME, MAE, MSE, RMSE | Yes | Yes (`greybox.point_measures`) |
-| MPE, MAPE | Yes | Yes (`greybox.point_measures`) |
-| MASE, RMSSE, SAME | Yes | Yes (`greybox.point_measures`) |
-| rMAE, rRMSE, rAME | Yes | Yes (`greybox.point_measures`) |
-| GMRAE | Yes | Yes (`greybox.point_measures`) |
-| sMSE, sPIS, sCE | Yes | Yes (`greybox.point_measures`) |
-| MIS, sMIS, rMIS | Yes | Yes (via `greybox.quantile_measures`) |
-| pinball | Yes | Yes (via `greybox.quantile_measures`) |
-| asymmetry | Yes | Yes (via `greybox.hm`) |
-| hm, ham | Yes | Yes (via `greybox.hm`) |
-| extremity, cextremity | Yes | Yes (via `greybox.hm`) |
-| MRE | Yes | Yes (via `greybox.hm`) |
-| `measures()` | Yes | Yes |
 
 ## References
 
-- Hyndman, R.J. and Koehler, A.B. (2006). Another look at measures of forecast accuracy. *International Journal of Forecasting*, 22, pp.679-688.
-- Davydenko, A. and Fildes, R. (2013). Measuring Forecasting Accuracy: The Case Of Judgmental Adjustments To Sku-Level Demand Forecasts. *International Journal of Forecasting*, 29(3), pp.510-522.
-- Petropoulos, F. and Kourentzes, N. (2015). Forecast combinations for intermittent demand. *Journal of the Operational Research Society*, 66, pp.914-924.
-- Wallstrom, P. and Segerstedt, A. (2010). Evaluation of forecasting error measurements and techniques for intermittent demand. *International Journal of Production Economics*, 128, pp.625-636.
-- Gneiting, T. and Raftery, A.E. (2007). Strictly proper scoring rules, prediction, and estimation. *Journal of the American Statistical Association*, 102(477), pp.359-378.
+- Hyndman, R.J. and Koehler, A.B. (2006). Another look at measures of forecast accuracy. *International Journal of Forecasting*, 22, 679–688.
+- Davydenko, A. and Fildes, R. (2013). Measuring forecasting accuracy: the case of judgmental adjustments to SKU-level demand forecasts. *International Journal of Forecasting*, 29(3), 510–522.
+- Petropoulos, F. and Kourentzes, N. (2015). Forecast combinations for intermittent demand. *Journal of the Operational Research Society*, 66, 914–924.
+- Wallström, P. and Segerstedt, A. (2010). Evaluation of forecasting error measurements and techniques for intermittent demand. *International Journal of Production Economics*, 128, 625–636.
+- Gneiting, T. and Raftery, A.E. (2007). Strictly proper scoring rules, prediction, and estimation. *Journal of the American Statistical Association*, 102(477), 359–378.
 - Kourentzes, N. (2014). The Bias Coefficient: a new metric for forecast bias.
-- Svetunkov, I., Kourentzes, N. and Svetunkov, S. (2023). Half Central Moment for Data Analysis. *Working Paper of Department of Management Science, Lancaster University*, 2023:3, pp.1-21.
-- Svetunkov, I. (2017). Naughty APEs and the quest for the holy grail. [https://openforecast.org/2017/07/29/naughty-apes-and-the-quest-for-the-holy-grail/](https://openforecast.org/2017/07/29/naughty-apes-and-the-quest-for-the-holy-grail/)
+- Svetunkov, I., Kourentzes, N. and Svetunkov, S. (2023). Half Central Moment for Data Analysis. *Working Paper of the Department of Management Science, Lancaster University*, 2023:3, 1–21.
+- Svetunkov, I. (2017). Naughty APEs and the quest for the holy grail. https://openforecast.org/2017/07/29/naughty-apes-and-the-quest-for-the-holy-grail/

@@ -40,7 +40,7 @@ exists in Python but missing features compared to R.
 
 ## Evaluation and measures
 
-- [measures](https://github.com/openforecast-org/greybox/wiki/measures) — `measures()`, `ME()`/`MAE()`/`MSE()`/… (R) / `measures()`, `me()`/`mae()`/`mse()`/… (Python). Stable. Point, interval, quantile and half-moment error measures.
+- [measures](https://github.com/openforecast-org/greybox/wiki/measures) — `measures()`, `ME()`/`MAE()`/`MSE()`/… (R) / `measures()`, `me()`/`mae()`/`mse()`/… (Python). Stable. Point, scaled, relative, interval, quantile and half-moment error measures; `RMSE` is Python-only (`rmse()`), and R's scaled measures need an explicit `scale`.
 - [rolling_origin](https://github.com/openforecast-org/greybox/wiki/rolling_origin) — `ro()` / `rolling_origin()`. Stable. Rolling-origin evaluation of any forecasting function, with expanding or sliding windows and constant or decreasing holdout.
 - [RMCB](https://github.com/openforecast-org/greybox/wiki/RMCB) — `rmcb()` (R and Python). Stable. Regression-based Nemenyi/MCB test for comparing forecasting methods: ranks the data, fits a dummy regression, and groups statistically indistinguishable methods (`distribution="tukey"` reproduces the Nemenyi test).
 - [association](https://github.com/openforecast-org/greybox/wiki/association) — `association()`, `pcor()`, `mcor()`, `determination()`. Stable. Measures of association.
